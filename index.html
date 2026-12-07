@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shift Organizer</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#16252F">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#16252F">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root {
+    --bg: #EEF2F4;
+    --surface: #FFFFFF;
+    --ink: #16252F;
+    --muted: #5A6B76;
+    --line: #D5DEE3;
+    --confirmed: #17744F;
+    --scheduled: #9A5B00;
+    --danger: #B3261E;
+    --focus: #1B5FAA;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.45;
+    font-size: 17px;
+  }
+  button, input { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+  .wrap { max-width: 560px; margin: 0 auto; padding: 16px 16px 96px; }
+
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0 16px; }
+  h1 { font-size: 1.35rem; margin: 0; letter-spacing: -0.01em; }
+
+  .btn {
+    border: 0; border-radius: 10px; padding: 12px 18px; font-weight: 650;
+    cursor: pointer; min-height: 48px; background: var(--ink); color: #fff;
+  }
+  .btn.ghost { background: transparent; color: var(--ink); border: 2px solid var(--line); }
+  .btn.yes { background: var(--confirmed); }
+  .btn.no { background: var(--surface); color: var(--danger); border: 2px solid var(--danger); }
+
+  .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: var(--line); padding: 5px; border-radius: 14px; }
+  .tab {
+    border: 0; background: transparent; border-radius: 10px; padding: 10px 4px;
+    font-weight: 650; cursor: pointer; color: var(--muted); min-height: 48px;
+  }
+  .tab[aria-selected="true"] { background: var(--surface); color: var(--ink); }
+  .tab .n { font-variant-numeric: tabular-nums; }
+
+  .summary { color: var(--muted); margin: 14px 2px 4px; font-size: 0.95rem; }
+
+  .list { display: grid; gap: 12px; margin-top: 12px; }
+  .card {
+    background: var(--surface); border-radius: 14px; padding: 14px 14px 14px 18px;
+    border-left: 8px solid var(--agency, var(--ink));
+  }
+  .card .top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  .agency { font-weight: 700; }
+  .hours { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .when { margin-top: 2px; }
+  .time { font-variant-numeric: tabular-nums; color: var(--muted); }
+  .note { margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: #FFF3DC; color: var(--scheduled); font-size: 0.95rem; }
+  .actions { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+  .actions .btn { flex: 1 1 120px; }
+  .link {
+    background: none; border: 0; padding: 8px 0; color: var(--muted);
+    text-decoration: underline; cursor: pointer; min-height: 44px;
+  }
+
+  .empty { text-align: center; color: var(--muted); padding: 40px 12px; }
+
+  .foot { margin-top: 28px; color: var(--muted); font-size: 0.9rem; text-align: center; }
+
+  dialog {
+    border: 0; border-radius: 18px; padding: 0; width: min(520px, calc(100% - 24px));
+    background: var(--surface); color: var(--ink);
+  }
+  dialog::backdrop { background: rgba(22, 37, 47, 0.5); }
+  dialog form { padding: 20px; display: grid; gap: 14px; }
+  dialog h2 { margin: 0; font-size: 1.2rem; }
+  label { display: grid; gap: 6px; font-weight: 600; }
+  input {
+    border: 2px solid var(--line); border-radius: 10px; padding: 12px; background: #fff; min-height: 48px; width: 100%;
+  }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .error { color: var(--danger); min-height: 1.2em; font-weight: 600; }
+  .form-actions { display: flex; gap: 10px; }
+  .form-actions .btn { flex: 1; }
+
+  .hbtns { display: flex; gap: 8px; }
+  .warn { margin-top: 10px; padding: 10px 12px; border-radius: 8px; font-size: 0.95rem; display: grid; gap: 4px; }
+  .warn.hard { background: #FDE8E6; color: var(--danger); border: 2px solid var(--danger); }
+  .warn.soft { background: #FFF3DC; color: var(--scheduled); border: 2px solid #E8C27A; }
+  .banner { margin: 14px 0 0; padding: 12px 14px; border-radius: 12px; font-weight: 650; }
+  .banner.hard { background: var(--danger); color: #fff; }
+  .banner.soft { background: #FFF3DC; color: var(--scheduled); border: 2px solid #E8C27A; }
+  .error strong { display: block; }
+  label.check, label.day { display: flex; align-items: center; gap: 10px; font-weight: 500; }
+  label.check input, label.day input { width: 22px; height: 22px; min-height: 0; padding: 0; }
+  .days { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+  .hint { color: var(--muted); font-size: 0.9rem; font-weight: 400; }
+  .hbtns { flex-wrap: wrap; justify-content: flex-end; }
+  .filter { margin-top: 14px; }
+  select { border: 2px solid var(--line); border-radius: 10px; padding: 12px; background: #fff; min-height: 48px; width: 100%; }
+  .tscroll { overflow-x: auto; }
+  .rtable { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 0.95rem; }
+  .rtable th, .rtable td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .rtable td.num, .rtable th.num { text-align: right; }
+  .rtotal { margin-top: 10px; font-weight: 700; }
+  .rsub { color: var(--muted); font-size: 0.95rem; }
+  #report .form-actions { flex-wrap: wrap; }
+  #printArea { display: none; }
+  @media print {
+    .wrap, dialog { display: none !important; }
+    #printArea { display: block; padding: 16px; }
+    body { background: #fff; }
+  }
+  .chips label.day { border: 2px solid var(--line); border-radius: 10px; padding: 10px 12px; min-height: 48px; }
+  .chips label.day:has(input:checked) { border-color: var(--ink); background: #E3EBEF; }
+
+    .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--line); padding: 5px; border-radius: 14px; margin-bottom: 10px; }
+  .seg button { border: 0; background: transparent; border-radius: 10px; padding: 10px; font-weight: 650; cursor: pointer; color: var(--muted); min-height: 48px; }
+  .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); }
+  #calendar { margin-top: 14px; background: var(--surface); border-radius: 14px; padding: 12px; }
+  .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .cal-head .btn { min-width: 48px; padding: 8px 14px; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .cal-dow { text-align: center; color: var(--muted); font-size: 0.85rem; padding: 4px 0; }
+  .cal-day { position: relative; border: 2px solid transparent; background: #F6F9FA; border-radius: 10px; min-height: 56px; padding: 4px 2px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .cal-day.today .num { font-weight: 800; text-decoration: underline; }
+  .cal-day.sel { border-color: var(--ink); background: #E3EBEF; }
+  .dots { display: flex; flex-wrap: wrap; gap: 3px; justify-content: center; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c); display: inline-block; }
+  .dot.ring { background: transparent; border: 2px solid var(--c); }
+  .more { font-size: 0.7rem; color: var(--muted); }
+  .bang { position: absolute; top: 2px; right: 4px; color: var(--danger); font-weight: 800; font-size: 0.8rem; }
+  .cal-key { margin-top: 10px; color: var(--muted); font-size: 0.85rem; }
+  #addBtn, #weekBtn, #reportBtn, #settingsBtn { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Shift Organizer</h1>
+    <div class="hbtns">
+      <button class="btn ghost" id="reportBtn" type="button">Report</button>
+      <button class="btn ghost" id="settingsBtn" type="button">Settings</button>
+      <button class="btn ghost" id="weekBtn" type="button">Add week</button>
+      <button class="btn" id="addBtn" type="button">Add shift</button>
+    </div>
+  </header>
+  <div id="banner"></div>
+
+  <div class="tabs" role="tablist" aria-label="Shift sections">
+    <button class="tab" role="tab" id="tab-upcoming" data-tab="upcoming">Upcoming <span class="n" id="n-upcoming">0</span></button>
+    <button class="tab" role="tab" id="tab-scheduled" data-tab="scheduled">Scheduled <span class="n" id="n-scheduled">0</span></button>
+    <button class="tab" role="tab" id="tab-past" data-tab="past">Past <span class="n" id="n-past">0</span></button>
+  </div>
+
+  <div class="filter"><select id="filter" aria-label="Filter by agency"></select></div>
+  <div class="summary" id="summary"></div>
+  <div class="list" id="list" role="tabpanel" aria-live="polite"></div>
+
+  <p class="foot">Shifts are saved on this device only.</p>
+</div>
+
+<dialog id="sheet">
+  <form id="form" method="dialog" novalidate>
+    <h2 id="formTitle">Add a shift</h2>
+    <label>Agency
+      <input id="f-agency" list="agencies" autocomplete="off" required>
+      <datalist id="agencies"></datalist>
+    </label>
+    <label>Date
+      <input id="f-date" type="date" required>
+    </label>
+    <div class="row">
+      <label>Start
+        <input id="f-start" type="time" required>
+      </label>
+      <label>End
+        <input id="f-end" type="time" required>
+      </label>
+    </div>
+    <div id="f-actual-wrap" hidden><label>Actual hours worked (optional)<input id="f-actual" type="number" min="0" max="24" step="0.25"><span class="hint">Use this if the shift ran longer or shorter than scheduled. The report uses it.</span></label></div>
+    <div class="error" id="f-error" role="alert"></div>
+    <div class="form-actions">
+      <button type="button" class="btn ghost" id="cancelBtn">Close</button>
+      <button type="submit" class="btn" id="saveBtn">Save as scheduled</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="report">
+  <form id="rform" method="dialog" novalidate>
+    <h2>Monthly report</h2>
+    <div class="row">
+      <label>Month <input id="r-month" type="month"></label>
+      <label>Agency <select id="r-agency"></select></label>
+    </div>
+    <div id="r-out"></div>
+    <div class="form-actions">
+      <button type="button" class="btn ghost" id="rCloseBtn">Close</button>
+      <button type="button" class="btn ghost" id="csvBtn">Download CSV</button>
+      <button type="button" class="btn" id="printBtn">Print / PDF</button>
+    </div>
+  </form>
+</dialog>
+<div id="printArea"></div>
+<dialog id="weekDlg">
+  <form id="weekForm" method="dialog" novalidate>
+    <h2>Add a week of shifts</h2>
+    <label>Agency <input id="w-agency" list="agencies" autocomplete="off"></label>
+    <label>Template
+      <select id="w-template"><option value="">Custom times</option></select>
+    </label>
+    <button type="button" class="link" id="w-delete" hidden>Delete this template</button>
+    <div class="row">
+      <label>Start <input id="w-start" type="time"></label>
+      <label>End <input id="w-end" type="time"></label>
+    </div>
+    <label>Week starting <input id="w-from" type="date"></label>
+    <div class="days chips" id="w-days"></div>
+    <label>Save these times as a template (optional)
+      <input id="w-tname" placeholder="e.g. Morning" autocomplete="off">
+    </label>
+    <div class="error" id="w-error" role="alert"></div>
+    <div class="form-actions">
+      <button type="button" class="btn ghost" id="wCloseBtn">Close</button>
+      <button type="submit" class="btn" id="wSaveBtn">Add shifts</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="settings">
+  <form id="sform" method="dialog" novalidate>
+    <h2>Settings</h2>
+    <label>Minimum rest between shifts (hours)
+      <input id="s-rest" type="number" min="0" max="24" step="0.5">
+      <span class="hint">Shifts closer together than this are flagged. Use 0 to turn it off.</span>
+    </label>
+    <label class="check"><input type="checkbox" id="s-fixed-on"> I have a fixed job</label>
+    <div class="days" id="s-days"></div>
+    <div class="row">
+      <label>Fixed job start <input id="s-start" type="time"></label>
+      <label>Fixed job end <input id="s-end" type="time"></label>
+    </div>
+    <div>
+      <strong>Backup</strong>
+      <div class="hint">Save your shifts and settings to a file, or load them back.</div>
+      <div class="form-actions" style="margin-top:8px">
+        <button type="button" class="btn ghost" id="exportBtn">Download backup</button>
+        <button type="button" class="btn ghost" id="shareBtn">Share backup</button>
+        <button type="button" class="btn ghost" id="importBtn">Restore backup</button>
+      </div>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+    </div>
+    <div class="error" id="s-error" role="alert"></div>
+    <div class="form-actions">
+      <button type="button" class="btn ghost" id="sCloseBtn">Close</button>
+      <button type="submit" class="btn">Save settings</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+  var SKEY = 'psw-settings-v1';
+  var settings = loadSettings();
+  var clashMap = {};
+  var override = false;
+
+  function loadSettings() {
+    var d = { rest: 8, fixed: { on: false, days: [1, 2, 3, 4, 5], start: '07:00', end: '15:00' } };
+    try { var s = JSON.parse(localStorage.getItem(SKEY)); if (s && s.fixed) return s; } catch (e) {}
+    return d;
+  }
+  function saveSettings() { try { localStorage.setItem(SKEY, JSON.stringify(settings)); } catch (e) {} }
+  function isoDay(d) {
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function fmtShortDate(d) {
+    return new Date(d + 'T00:00').toLocaleDateString('en-CA', { weekday: 'short', month: 'short', day: 'numeric' });
+  }
+
+  // Fixed-job blocks on the day before, the day of, and the day after a shift
+  function fixedFor(s) {
+    var f = settings.fixed, out = [];
+    if (!f || !f.on) return out;
+    var base = new Date(s.date + 'T00:00');
+    for (var o = -1; o <= 1; o++) {
+      var d = new Date(base); d.setDate(d.getDate() + o);
+      if (f.days.indexOf(d.getDay()) > -1) {
+        out.push({ id: 'fixed', agency: 'Fixed job', date: isoDay(d), start: f.start, end: f.end, status: 'confirmed' });
+      }
+    }
+    return out;
+  }
+
+  // Overlaps and too-short rest gaps between shift s and everything else
+  function conflictsFor(s, pool) {
+    var now = new Date(), b = bounds(s), rest = Number(settings.rest) || 0, res = [];
+    pool.concat(fixedFor(s)).forEach(function (o) {
+      if (o.id === s.id || o.status === 'cancelled') return;
+      var c = bounds(o), kind = null, gap = 0;
+      if (b.end < now && c.end < now) return;
+      if (b.start < c.end && c.start < b.end) kind = 'overlap';
+      else {
+        gap = b.end <= c.start ? (c.start - b.end) / 36e5 : (b.start - c.end) / 36e5;
+        if (gap < rest) kind = 'rest';
+      }
+      if (kind) res.push({ other: o, kind: kind, gap: gap, hard: s.status === 'confirmed' && o.status === 'confirmed' });
+    });
+    return res;
+  }
+  function describe(s, c) {
+    var o = c.other;
+    var when = (o.date === s.date ? '' : fmtShortDate(o.date) + ', ') + fmtTime(o.start) + ' to ' + fmtTime(o.end);
+    return c.kind === 'overlap'
+      ? 'Overlaps with ' + o.agency + ' (' + when + ')'
+      : 'Only ' + fmtHours(c.gap) + ' between this and ' + o.agency + ' (' + when + '). Your rest gap is ' + settings.rest + ' h.';
+  }
+  function computeClashes() {
+    var map = {};
+    shifts.forEach(function (s) {
+      if (s.status === 'cancelled') return;
+      var list = conflictsFor(s, shifts);
+      if (list.length) map[s.id] = list;
+    });
+    return map;
+  }
+  function warnHtml(s, section) {
+    var list = clashMap[s.id];
+    if (!list || section === 'past') return '';
+    var hard = list.some(function (c) { return c.hard; });
+    return '<div class="warn ' + (hard ? 'hard' : 'soft') + '"><strong>' + (hard ? 'Clash' : 'Possible clash') + '</strong>' +
+      list.map(function (c) { return '<span>' + esc(describe(s, c)) + '</span>'; }).join('') + '</div>';
+  }
+  function renderBanner() {
+    var hard = 0, soft = 0;
+    shifts.forEach(function (s) {
+      var list = clashMap[s.id];
+      if (!list || s.status === 'cancelled') return;
+      if (bounds(s).end < new Date()) return;
+      if (list.some(function (c) { return c.hard; })) hard++; else soft++;
+    });
+    var el = document.getElementById('banner');
+    if (hard) el.innerHTML = '<div class="banner hard">' + hard + (hard === 1 ? ' confirmed shift has' : ' confirmed shifts have') + ' a clash. Check the red warnings.</div>';
+    else if (soft) el.innerHTML = '<div class="banner soft">' + soft + (soft === 1 ? ' shift may' : ' shifts may') + ' clash. Check the yellow warnings.</div>';
+    else el.innerHTML = '';
+  }
+
+  var KEY = 'psw-shifts-v1';
+  var PALETTE = ['#1B5FAA', '#8A3FA0', '#C2570C', '#0F7B7B', '#B0306A', '#5B6B1F'];
+  var shifts = load();
+  var tab = 'upcoming';
+
+  function load() {
+    try { return JSON.parse(localStorage.getItem(KEY)) || []; }
+    catch (e) { return []; }
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(shifts)); }
+    catch (e) { alert('This device would not let the app save your shifts. Check that the browser allows site storage.'); }
+  }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  // Start and end as Date objects. If the end time is not after the start, the shift runs past midnight.
+  function bounds(s) {
+    var start = new Date(s.date + 'T' + s.start);
+    var end = new Date(s.date + 'T' + s.end);
+    if (end <= start) end.setDate(end.getDate() + 1);
+    return { start: start, end: end };
+  }
+  function hoursOf(s) {
+    if (s.actual != null && s.actual !== '') return Number(s.actual);
+    var b = bounds(s);
+    return (b.end - b.start) / 36e5;
+  }
+  function fmtHours(h) { return String(Number(h.toFixed(2))) + ' h'; }
+  function fmtTime(t) {
+    var p = t.split(':'), h = Number(p[0]), m = p[1];
+    var ap = h >= 12 ? 'PM' : 'AM';
+    h = h % 12; if (h === 0) h = 12;
+    return h + ':' + m + ' ' + ap;
+  }
+  function fmtDate(d) {
+    var dt = new Date(d + 'T00:00');
+    return dt.toLocaleDateString('en-CA', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+  }
+  function colorFor(name) {
+    var h = 0, k = name.toLowerCase();
+    for (var i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) >>> 0;
+    return PALETTE[h % PALETTE.length];
+  }
+
+  function groups() {
+    var now = new Date();
+    var out = { upcoming: [], scheduled: [], past: [] };
+    shifts.forEach(function (s) {
+      if (s.status === 'cancelled') return;
+      if (filterVal && s.agency !== filterVal) return;
+      var ended = bounds(s).end < now;
+      if (s.status === 'scheduled') out.scheduled.push(s);
+      else if (s.status === 'confirmed') (ended ? out.past : out.upcoming).push(s);
+    });
+    function startOf(s) { return bounds(s).start; }
+    out.upcoming.sort(function (a, b) { return startOf(a) - startOf(b); });
+    out.scheduled.sort(function (a, b) { return startOf(a) - startOf(b); });
+    out.past.sort(function (a, b) { return startOf(b) - startOf(a); });
+    return out;
+  }
+
+  function card(s, section) {
+    var ended = bounds(s).end < new Date();
+    var html = '<article class="card" style="--agency:' + colorFor(s.agency) + '">' +
+      '<div class="top"><span class="agency">' + esc(s.agency) + '</span>' +
+      '<span class="hours">' + fmtHours(hoursOf(s)) + '</span></div>' +
+      '<div class="when">' + fmtDate(s.date) + '</div>' +
+      '<div class="time">' + fmtTime(s.start) + ' to ' + fmtTime(s.end) + '</div>' + warnHtml(s, section);
+
+    if (section === 'scheduled') {
+      if (ended) {
+        html += '<div class="note">This shift has passed. Did you work it?</div>' +
+          '<div class="actions">' +
+          '<button class="btn yes" data-act="worked" data-id="' + s.id + '">I worked it</button>' +
+          '<button class="btn no" data-act="no" data-id="' + s.id + '">Never confirmed</button></div>';
+      } else {
+        html += '<div class="actions">' +
+          '<button class="btn yes" data-act="yes" data-id="' + s.id + '">Yes, confirmed</button>' +
+          '<button class="btn no" data-act="no" data-id="' + s.id + '">No</button></div>';
+      }
+    } else if (section === 'upcoming') {
+      html += '<div class="actions">' +
+        '<button class="btn ghost" data-act="cancel" data-id="' + s.id + '">Cancel shift</button></div>';
+    } else {
+      html += '<div class="actions"><button class="link" data-act="edit" data-id="' + s.id + '">Edit</button><button class="link" data-act="remove" data-id="' + s.id + '">Remove</button></div>';
+    }
+    if (section !== 'past') html += '<div class="actions"><button class="link" data-act="edit" data-id="' + s.id + '">Edit</button></div>';
+    return html + '</article>';
+  }
+
+  var EMPTY = {
+    upcoming: 'No confirmed shifts coming up. Add a shift, then tap Yes when the agency confirms it.',
+    scheduled: 'Nothing waiting. Shifts you accept but are not confirmed yet appear here.',
+    past: 'No finished shifts yet. Confirmed shifts move here after they end.'
+  };
+
+  function render() {
+    clashMap = computeClashes();
+    renderBanner();
+    renderFilter();
+    var g = groups();
+    ['upcoming', 'scheduled', 'past'].forEach(function (k) {
+      document.getElementById('n-' + k).textContent = g[k].length;
+      var t = document.getElementById('tab-' + k);
+      t.setAttribute('aria-selected', String(k === tab));
+    });
+
+    var list = document.getElementById('list');
+    var items = g[tab];
+    list.innerHTML = items.length
+      ? items.map(function (s) { return card(s, tab); }).join('')
+      : '<div class="empty">' + EMPTY[tab] + '</div>';
+
+    var summary = document.getElementById('summary');
+    if (tab === 'past' && items.length) {
+      var total = items.reduce(function (a, s) { return a + hoursOf(s); }, 0);
+      summary.textContent = items.length + ' finished shifts, ' + fmtHours(total) + ' in total';
+    } else {
+      summary.textContent = '';
+    }
+
+    var dl = document.getElementById('agencies');
+    var names = {};
+    shifts.forEach(function (s) { names[s.agency] = true; });
+    dl.innerHTML = Object.keys(names).map(function (n) { return '<option value="' + esc(n) + '">'; }).join('');
+  }
+
+  // Tabs
+  document.querySelector('.tabs').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-tab]');
+    if (!b) return;
+    tab = b.getAttribute('data-tab');
+    render();
+  });
+
+  // Card buttons
+  document.getElementById('list').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act]');
+    if (!b) return;
+    var id = b.getAttribute('data-id');
+    var s = shifts.filter(function (x) { return x.id === id; })[0];
+    if (!s) return;
+    var act = b.getAttribute('data-act');
+    if (act === 'edit') { openEdit(s); return; }
+
+    if (act === 'yes' || act === 'worked') {
+      var prev = s.status;
+      s.status = 'confirmed';
+      if (act === 'yes') {
+        var hard = conflictsFor(s, shifts).filter(function (c) { return c.hard; });
+        if (hard.length && !confirm('This clashes with:\n' + hard.map(function (c) { return '- ' + describe(s, c); }).join('\n') + '\n\nConfirm it anyway?')) {
+          s.status = prev;
+          return;
+        }
+      }
+    }
+    else if (act === 'no') s.status = 'cancelled';
+    else if (act === 'cancel') {
+      if (!confirm('Cancel this shift with ' + s.agency + '?')) return;
+      s.status = 'cancelled';
+    } else if (act === 'remove') {
+      if (!confirm('Remove this shift for good?')) return;
+      shifts = shifts.filter(function (x) { return x.id !== id; });
+    }
+    save();
+    render();
+  });
+
+  // Add-shift sheet
+  var sheet = document.getElementById('sheet');
+  var err = document.getElementById('f-error');
+
+  document.getElementById('addBtn').addEventListener('click', function () {
+    var today = new Date();
+    var iso = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
+    document.getElementById('f-date').value = iso;
+    err.textContent = '';
+    sheet.showModal();
+    document.getElementById('f-agency').focus();
+  });
+  document.getElementById('cancelBtn').addEventListener('click', function () { sheet.close(); });
+
+  document.getElementById('form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var agency = document.getElementById('f-agency').value.trim();
+    var date = document.getElementById('f-date').value;
+    var start = document.getElementById('f-start').value;
+    var end = document.getElementById('f-end').value;
+
+    if (!agency) { err.textContent = 'Enter the agency name.'; return; }
+    if (!date) { err.textContent = 'Pick a date.'; return; }
+    if (!start || !end) { err.textContent = 'Enter both a start and an end time.'; return; }
+    if (start === end) { err.textContent = 'Start and end times cannot be the same.'; return; }
+
+    var ns = {
+      id: String(Date.now()) + Math.random().toString(36).slice(2, 6),
+      agency: agency, date: date, start: start, end: end, status: 'scheduled'
+    };
+    var wasEdit = !!editingId;
+    if (editingId) {
+      var old = shifts.filter(function (x) { return x.id === editingId; })[0];
+      ns.id = old.id; ns.status = old.status;
+      var ar = document.getElementById('f-actual').value;
+      ns.actual = ar === '' ? null : Number(ar);
+      if (ns.actual !== null && (isNaN(ns.actual) || ns.actual < 0 || ns.actual > 24)) { err.textContent = 'Actual hours must be between 0 and 24.'; return; }
+    }
+    var found = conflictsFor(ns, shifts);
+    if (found.length && !override) {
+      err.innerHTML = '<strong>This shift clashes:</strong>' +
+        found.map(function (c) { return esc(describe(ns, c)); }).join('<br>');
+      override = true;
+      document.getElementById('saveBtn').textContent = 'Save anyway';
+      return;
+    }
+    if (editingId) shifts = shifts.map(function (x) { return x.id === editingId ? ns : x; });
+    else shifts.push(ns);
+    editingId = null;
+    save();
+    override = false;
+    document.getElementById('saveBtn').textContent = saveLabel();
+    document.getElementById('form').reset();
+    sheet.close();
+    if (!wasEdit) tab = 'scheduled';
+    render();
+  });
+
+  function resetOverride() {
+    override = false;
+    document.getElementById('saveBtn').textContent = saveLabel();
+  }
+  document.getElementById('form').addEventListener('input', function () { resetOverride(); err.textContent = ''; });
+  document.getElementById('addBtn').addEventListener('click', resetOverride);
+
+  // Settings
+  var DAYNAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  var sdlg = document.getElementById('settings');
+  var serr = document.getElementById('s-error');
+
+  document.getElementById('settingsBtn').addEventListener('click', function () {
+    document.getElementById('s-rest').value = settings.rest;
+    document.getElementById('s-fixed-on').checked = settings.fixed.on;
+    document.getElementById('s-start').value = settings.fixed.start;
+    document.getElementById('s-end').value = settings.fixed.end;
+    document.getElementById('s-days').innerHTML = DAYNAMES.map(function (n, i) {
+      return '<label class="day"><input type="checkbox" value="' + i + '"' +
+        (settings.fixed.days.indexOf(i) > -1 ? ' checked' : '') + '> ' + n + '</label>';
+    }).join('');
+    serr.textContent = '';
+    sdlg.showModal();
+  });
+  document.getElementById('sCloseBtn').addEventListener('click', function () { sdlg.close(); });
+
+  document.getElementById('sform').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var rest = Number(document.getElementById('s-rest').value);
+    var on = document.getElementById('s-fixed-on').checked;
+    var start = document.getElementById('s-start').value;
+    var end = document.getElementById('s-end').value;
+    var days = Array.prototype.slice.call(document.querySelectorAll('#s-days input:checked'))
+      .map(function (c) { return Number(c.value); });
+
+    if (isNaN(rest) || rest < 0) { serr.textContent = 'Enter a rest gap of 0 hours or more.'; return; }
+    if (on && (!start || !end || start === end)) { serr.textContent = 'Enter different start and end times for your fixed job.'; return; }
+    if (on && !days.length) { serr.textContent = 'Pick at least one day for your fixed job.'; return; }
+
+    settings = { rest: rest, fixed: { on: on, days: days, start: start || '07:00', end: end || '15:00' } };
+    saveSettings();
+    sdlg.close();
+    render();
+  });
+
+    // Edit, filter, report
+  var editingId = null;
+  var filterVal = '';
+  function saveLabel() { return editingId ? 'Save changes' : 'Save as scheduled'; }
+
+  function openEdit(s) {
+    editingId = s.id;
+    document.getElementById('formTitle').textContent = 'Edit shift';
+    document.getElementById('f-agency').value = s.agency;
+    document.getElementById('f-date').value = s.date;
+    document.getElementById('f-start').value = s.start;
+    document.getElementById('f-end').value = s.end;
+    document.getElementById('f-actual').value = s.actual == null ? '' : s.actual;
+    document.getElementById('f-actual-wrap').hidden = !(bounds(s).end < new Date());
+    resetOverride();
+    err.textContent = '';
+    sheet.showModal();
+  }
+  document.getElementById('addBtn').addEventListener('click', function () {
+    editingId = null;
+    document.getElementById('form').reset();
+    document.getElementById('f-date').value = isoDay(new Date());
+    document.getElementById('formTitle').textContent = 'Add a shift';
+    document.getElementById('f-actual-wrap').hidden = true;
+    resetOverride();
+  });
+
+  function renderFilter() {
+    var names = {};
+    shifts.forEach(function (s) { names[s.agency] = true; });
+    var list = Object.keys(names).sort();
+    if (filterVal && !names[filterVal]) filterVal = '';
+    var el = document.getElementById('filter');
+    el.innerHTML = '<option value="">All agencies</option>' + list.map(function (n) {
+      return '<option value="' + esc(n) + '"' + (n === filterVal ? ' selected' : '') + '>' + esc(n) + '</option>';
+    }).join('');
+    el.parentNode.hidden = list.length < 2;
+  }
+  document.getElementById('filter').addEventListener('change', function () { filterVal = this.value; render(); });
+
+  var rdlg = document.getElementById('report');
+  function reportRows() {
+    var m = document.getElementById('r-month').value, ag = document.getElementById('r-agency').value, now = new Date();
+    return shifts.filter(function (s) {
+      return s.status === 'confirmed' && bounds(s).end < now && s.date.slice(0, 7) === m && (!ag || s.agency === ag);
+    }).sort(function (a, b) { return bounds(a).start - bounds(b).start; });
+  }
+  function reportTitle() {
+    var m = document.getElementById('r-month').value, ag = document.getElementById('r-agency').value;
+    var label = m ? new Date(m + '-01T00:00').toLocaleDateString('en-CA', { month: 'long', year: 'numeric' }) : '';
+    return 'Shift report: ' + label + (ag ? ' (' + ag + ')' : ' (all agencies)');
+  }
+  function reportHtml(rows) {
+    if (!rows.length) return '<p class="rsub">No finished, confirmed shifts for this month.</p>';
+    var total = 0, by = {};
+    var body = rows.map(function (s) {
+      var h = hoursOf(s); total += h; by[s.agency] = (by[s.agency] || 0) + h;
+      return '<tr><td>' + esc(fmtShortDate(s.date)) + '</td><td>' + esc(s.agency) + '</td><td>' + fmtTime(s.start) +
+        '</td><td>' + fmtTime(s.end) + '</td><td class="num">' + fmtHours(h) + '</td></tr>';
+    }).join('');
+    var names = Object.keys(by);
+    var subs = names.length > 1 ? '<div class="rsub">' + names.map(function (n) { return esc(n) + ': ' + fmtHours(by[n]); }).join(' &nbsp;|&nbsp; ') + '</div>' : '';
+    return '<div class="tscroll"><table class="rtable"><thead><tr><th>Date</th><th>Agency</th><th>Start</th><th>End</th><th class="num">Hours</th></tr></thead><tbody>' +
+      body + '</tbody></table></div><div class="rtotal">' + rows.length + ' shifts, ' + fmtHours(total) + ' total</div>' + subs;
+  }
+  function renderReport() { document.getElementById('r-out').innerHTML = reportHtml(reportRows()); }
+
+  document.getElementById('reportBtn').addEventListener('click', function () {
+    var names = {};
+    shifts.forEach(function (s) { names[s.agency] = true; });
+    document.getElementById('r-agency').innerHTML = '<option value="">All agencies</option>' +
+      Object.keys(names).sort().map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + '</option>'; }).join('');
+    document.getElementById('r-month').value = isoDay(new Date()).slice(0, 7);
+    renderReport();
+    rdlg.showModal();
+  });
+  document.getElementById('r-month').addEventListener('change', renderReport);
+  document.getElementById('r-agency').addEventListener('change', renderReport);
+  document.getElementById('rCloseBtn').addEventListener('click', function () { rdlg.close(); });
+
+  document.getElementById('printBtn').addEventListener('click', function () {
+    document.getElementById('printArea').innerHTML = '<h2>' + esc(reportTitle()) + '</h2>' + reportHtml(reportRows());
+    window.print();
+  });
+  document.getElementById('csvBtn').addEventListener('click', function () {
+    var rows = reportRows(), total = 0;
+    function q(v) { return '"' + String(v).replace(/"/g, '""') + '"'; }
+    var lines = [['Date', 'Agency', 'Start', 'End', 'Hours'].map(q).join(',')];
+    rows.forEach(function (s) {
+      var h = hoursOf(s); total += h;
+      lines.push([s.date, s.agency, s.start, s.end, Number(h.toFixed(2))].map(q).join(','));
+    });
+    lines.push(['Total', '', '', '', Number(total.toFixed(2))].map(q).join(','));
+    var blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv' });
+    var a = document.createElement('a');
+    var ag = document.getElementById('r-agency').value;
+    a.href = URL.createObjectURL(blob);
+    a.download = 'shifts-' + document.getElementById('r-month').value + (ag ? '-' + ag.replace(/\W+/g, '_') : '') + '.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+  });
+  // Backup and restore
+  document.getElementById('exportBtn').addEventListener('click', function () {
+    var data = { app: 'shift-organizer', version: 1, exported: new Date().toISOString(), shifts: shifts, settings: settings };
+    var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'shift-backup-' + isoDay(new Date()) + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+  });
+
+  document.getElementById('importBtn').addEventListener('click', function () {
+    document.getElementById('importFile').click();
+  });
+
+  document.getElementById('importFile').addEventListener('change', function () {
+    var input = this, file = input.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      input.value = '';
+      try {
+        var data = JSON.parse(reader.result);
+        if (!data || data.app !== 'shift-organizer' || !Array.isArray(data.shifts)) throw new Error('bad file');
+        var ok = data.shifts.every(function (s) {
+          return s && s.id && s.agency && s.date && s.start && s.end && s.status;
+        });
+        if (!ok) throw new Error('bad shift');
+        if (!confirm('Restore ' + data.shifts.length + ' shifts? This replaces the shifts currently on this device.')) return;
+        shifts = data.shifts;
+        if (data.settings && data.settings.fixed) settings = data.settings;
+        save(); saveSettings();
+        sdlg.close();
+        render();
+      } catch (e) {
+        alert('That file is not a valid shift backup.');
+      }
+    };
+    reader.readAsText(file);
+  });
+
+    // Week quick-add and templates
+  var TKEY = 'psw-templates-v1';
+  var templates = loadTemplates();
+  var wOverride = false;
+  var wdlg = document.getElementById('weekDlg');
+  var werr = document.getElementById('w-error');
+
+  function loadTemplates() {
+    try { return JSON.parse(localStorage.getItem(TKEY)) || []; } catch (e) { return []; }
+  }
+  function saveTemplates() {
+    try { localStorage.setItem(TKEY, JSON.stringify(templates)); } catch (e) {}
+  }
+
+  function renderDayChips() {
+    var from = document.getElementById('w-from').value;
+    var box = document.getElementById('w-days');
+    if (!from) { box.innerHTML = ''; return; }
+    var base = new Date(from + 'T00:00'), html = '';
+    for (var i = 0; i < 7; i++) {
+      var d = new Date(base); d.setDate(d.getDate() + i);
+      var iso = isoDay(d);
+      html += '<label class="day"><input type="checkbox" value="' + iso + '"> ' + esc(fmtShortDate(iso)) + '</label>';
+    }
+    box.innerHTML = html;
+  }
+
+  function renderTemplateOptions() {
+    var ag = document.getElementById('w-agency').value.trim().toLowerCase();
+    var list = templates.filter(function (t) { return t.agency.toLowerCase() === ag; });
+    document.getElementById('w-template').innerHTML = '<option value="">Custom times</option>' +
+      list.map(function (t) {
+        return '<option value="' + esc(t.id) + '">' + esc(t.name) + ' (' + fmtTime(t.start) + ' to ' + fmtTime(t.end) + ')</option>';
+      }).join('');
+    document.getElementById('w-delete').hidden = true;
+  }
+
+  function updateWeekBtn() {
+    var n = document.querySelectorAll('#w-days input:checked').length;
+    document.getElementById('wSaveBtn').textContent = wOverride ? 'Add anyway' : (n ? 'Add ' + n + (n === 1 ? ' shift' : ' shifts') : 'Add shifts');
+  }
+
+  document.getElementById('weekBtn').addEventListener('click', function () {
+    document.getElementById('weekForm').reset();
+    var d = new Date();
+    d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7));   // next Monday
+    document.getElementById('w-from').value = isoDay(d);
+    wOverride = false;
+    werr.textContent = '';
+    renderDayChips();
+    renderTemplateOptions();
+    updateWeekBtn();
+    wdlg.showModal();
+    document.getElementById('w-agency').focus();
+  });
+  document.getElementById('wCloseBtn').addEventListener('click', function () { wdlg.close(); });
+
+  document.getElementById('w-agency').addEventListener('input', renderTemplateOptions);
+  document.getElementById('w-from').addEventListener('change', function () { renderDayChips(); updateWeekBtn(); });
+
+  document.getElementById('w-template').addEventListener('change', function () {
+    var t = templates.filter(function (x) { return x.id === this.value; }, this)[0];
+    document.getElementById('w-delete').hidden = !t;
+    if (t) {
+      document.getElementById('w-start').value = t.start;
+      document.getElementById('w-end').value = t.end;
+    }
+  });
+  document.getElementById('w-delete').addEventListener('click', function () {
+    var id = document.getElementById('w-template').value;
+    if (!id || !confirm('Delete this template?')) return;
+    templates = templates.filter(function (t) { return t.id !== id; });
+    saveTemplates();
+    renderTemplateOptions();
+  });
+
+  document.getElementById('weekForm').addEventListener('input', function () {
+    wOverride = false;
+    werr.textContent = '';
+    updateWeekBtn();
+  });
+
+  document.getElementById('weekForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var agency = document.getElementById('w-agency').value.trim();
+    var start = document.getElementById('w-start').value;
+    var end = document.getElementById('w-end').value;
+    var tname = document.getElementById('w-tname').value.trim();
+    var days = Array.prototype.slice.call(document.querySelectorAll('#w-days input:checked')).map(function (c) { return c.value; });
+
+    if (!agency) { werr.textContent = 'Enter the agency name.'; return; }
+    if (!start || !end || start === end) { werr.textContent = 'Enter different start and end times.'; return; }
+    if (!days.length) { werr.textContent = 'Tap at least one day.'; return; }
+
+    var fresh = days.map(function (d) {
+      return { id: String(Date.now()) + Math.random().toString(36).slice(2, 6), agency: agency, date: d, start: start, end: end, status: 'scheduled' };
+    });
+    var pool = shifts.concat(fresh), msgs = [];
+    fresh.forEach(function (ns, i) {
+      conflictsFor(ns, pool).forEach(function (c) {
+        var j = fresh.indexOf(c.other);
+        if (j > -1 && j < i) return;   // already reported from the other side
+        msgs.push(fmtShortDate(ns.date) + ': ' + describe(ns, c));
+      });
+    });
+
+    if (msgs.length && !wOverride) {
+      werr.innerHTML = '<strong>' + msgs.length + (msgs.length === 1 ? ' clash:' : ' clashes:') + '</strong>' +
+        msgs.slice(0, 6).map(esc).join('<br>') + (msgs.length > 6 ? '<br>and ' + (msgs.length - 6) + ' more' : '');
+      wOverride = true;
+      updateWeekBtn();
+      return;
+    }
+
+    shifts = shifts.concat(fresh);
+    save();
+    if (tname) {
+      templates = templates.filter(function (t) { return !(t.agency.toLowerCase() === agency.toLowerCase() && t.name.toLowerCase() === tname.toLowerCase()); });
+      templates.push({ id: String(Date.now()), agency: agency, name: tname, start: start, end: end });
+      saveTemplates();
+    }
+    wdlg.close();
+    tab = 'scheduled';
+    filterVal = '';
+    render();
+  });
+  // Month calendar
+  var view = 'list';
+  var calMonth = new Date();
+  calMonth.setDate(1); calMonth.setHours(0, 0, 0, 0);
+  var selDay = isoDay(new Date());
+
+  var tabsEl = document.querySelector('.tabs');
+  var summaryEl = document.getElementById('summary');
+
+  var seg = document.createElement('div');
+  seg.className = 'seg';
+  seg.innerHTML = '<button type="button" data-view="list">List</button><button type="button" data-view="cal">Calendar</button>';
+  tabsEl.parentNode.insertBefore(seg, tabsEl);
+
+  var calEl = document.createElement('div');
+  calEl.id = 'calendar';
+  summaryEl.parentNode.insertBefore(calEl, summaryEl);
+
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function sectionOf(s) {
+    if (s.status === 'scheduled') return 'scheduled';
+    return bounds(s).end < new Date() ? 'past' : 'upcoming';
+  }
+
+  function renderCalendar() {
+    var byDay = {};
+    shifts.forEach(function (s) {
+      if (s.status === 'cancelled' || (filterVal && s.agency !== filterVal)) return;
+      (byDay[s.date] = byDay[s.date] || []).push(s);
+    });
+    var y = calMonth.getFullYear(), m = calMonth.getMonth();
+    var first = new Date(y, m, 1), total = new Date(y, m + 1, 0).getDate();
+    var title = first.toLocaleDateString('en-CA', { month: 'long', year: 'numeric' });
+    var todayIso = isoDay(new Date()), now = new Date();
+
+    var html = '<div class="cal-head">' +
+      '<button type="button" class="btn ghost" data-cal="prev" aria-label="Previous month">&lsaquo;</button>' +
+      '<strong>' + esc(title) + '</strong>' +
+      '<button type="button" class="btn ghost" data-cal="next" aria-label="Next month">&rsaquo;</button></div>' +
+      '<div class="cal-grid">' +
+      ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(function (ch) { return '<div class="cal-dow">' + ch + '</div>'; }).join('');
+    for (var i = 0; i < first.getDay(); i++) html += '<div></div>';
+
+    for (var day = 1; day <= total; day++) {
+      var iso = y + '-' + pad(m + 1) + '-' + pad(day);
+      var list = byDay[iso] || [];
+      var cls = 'cal-day' + (iso === selDay ? ' sel' : '') + (iso === todayIso ? ' today' : '');
+      var flag = list.some(function (s) { return clashMap[s.id] && bounds(s).end >= now; });
+      var dots = list.slice(0, 4).map(function (s) {
+        return '<i class="dot' + (s.status === 'scheduled' ? ' ring' : '') + '" style="--c:' + colorFor(s.agency) + '"></i>';
+      }).join('') + (list.length > 4 ? '<span class="more">+' + (list.length - 4) + '</span>' : '');
+      html += '<button type="button" class="' + cls + '" data-day="' + iso + '" aria-label="' +
+        esc(fmtShortDate(iso)) + ', ' + list.length + (list.length === 1 ? ' shift' : ' shifts') + '">' +
+        '<span class="num">' + day + '</span><span class="dots">' + dots + '</span>' +
+        (flag ? '<span class="bang" aria-hidden="true">!</span>' : '') + '</button>';
+    }
+    html += '</div><div class="cal-key">Filled dot = confirmed. Ring = still waiting. ! = clash. ' +
+      '<button type="button" class="link" data-cal="today">Jump to today</button></div>';
+    calEl.innerHTML = html;
+  }
+
+  function applyView() {
+    var cal = view === 'cal';
+    Array.prototype.forEach.call(seg.children, function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-view') === view));
+    });
+    tabsEl.style.display = cal ? 'none' : '';
+    summaryEl.style.display = cal ? 'none' : '';
+    calEl.style.display = cal ? '' : 'none';
+    if (!cal) return;
+
+    renderCalendar();
+    var items = shifts.filter(function (s) {
+      return s.status !== 'cancelled' && s.date === selDay && (!filterVal || s.agency === filterVal);
+    }).sort(function (a, b) { return bounds(a).start - bounds(b).start; });
+    document.getElementById('list').innerHTML =
+      '<div class="summary">' + esc(fmtShortDate(selDay)) + '</div>' +
+      (items.length ? items.map(function (s) { return card(s, sectionOf(s)); }).join('') : '<div class="empty">No shifts on this day.</div>') +
+      '<button type="button" class="btn ghost" id="calAdd">Add a shift on this day</button>';
+  }
+
+  seg.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-view]');
+    if (!b) return;
+    view = b.getAttribute('data-view');
+    render();
+  });
+
+  calEl.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-cal],[data-day]');
+    if (!b) return;
+    if (b.hasAttribute('data-day')) selDay = b.getAttribute('data-day');
+    else {
+      var a = b.getAttribute('data-cal');
+      if (a === 'prev') calMonth.setMonth(calMonth.getMonth() - 1);
+      else if (a === 'next') calMonth.setMonth(calMonth.getMonth() + 1);
+      else { calMonth = new Date(); calMonth.setDate(1); calMonth.setHours(0, 0, 0, 0); selDay = isoDay(new Date()); }
+    }
+    render();
+  });
+
+  document.getElementById('list').addEventListener('click', function (e) {
+    if (!e.target.closest('#calAdd')) return;
+    document.getElementById('addBtn').click();
+    document.getElementById('f-date').value = selDay;
+  });
+
+  // Redraw the calendar every time the app redraws
+  var renderBase = render;
+  render = function () { renderBase(); applyView(); };
+  // Simpler header: one "+ Add" button and a "More" menu
+  var hb = document.querySelector('.hbtns');
+  var newAdd = document.createElement('button');
+  newAdd.type = 'button'; newAdd.className = 'btn'; newAdd.textContent = '+ Add';
+  var more = document.createElement('button');
+  more.type = 'button'; more.className = 'btn ghost'; more.textContent = 'More';
+  hb.appendChild(more);
+  hb.appendChild(newAdd);
+
+  function choiceDialog(title, options) {
+    var d = document.createElement('dialog');
+    var box = document.createElement('div');
+    box.style.cssText = 'padding:20px;display:grid;gap:12px';
+    var h = document.createElement('h2');
+    h.textContent = title; h.style.margin = '0';
+    box.appendChild(h);
+    options.forEach(function (o) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn' + (o.ghost ? ' ghost' : '');
+      b.textContent = o.label;
+      b.addEventListener('click', function () { d.close(); o.run(); });
+      box.appendChild(b);
+    });
+    var c = document.createElement('button');
+    c.type = 'button'; c.className = 'link'; c.textContent = 'Close';
+    c.addEventListener('click', function () { d.close(); });
+    box.appendChild(c);
+    d.appendChild(box);
+    document.body.appendChild(d);
+    return d;
+  }
+
+  var addChoice = choiceDialog('Add shifts', [
+    { label: 'One shift', run: function () { document.getElementById('addBtn').click(); } },
+    { label: 'A whole week', run: function () { document.getElementById('weekBtn').click(); } }
+  ]);
+  var moreChoice = choiceDialog('More', [
+    { label: 'Monthly report', ghost: true, run: function () { document.getElementById('reportBtn').click(); } },
+    { label: 'Settings', ghost: true, run: function () { document.getElementById('settingsBtn').click(); } }
+  ]);
+  newAdd.addEventListener('click', function () { addChoice.showModal(); });
+  more.addEventListener('click', function () { moreChoice.showModal(); });
+    // Offline support
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    });
+  }
+  render();
+    // Offline support
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    });
+  }
+
+  // Share backup (email, Drive, etc.) from the phone's share menu
+  document.getElementById('shareBtn').addEventListener('click', function () {
+    var data = { app: 'shift-organizer', version: 1, exported: new Date().toISOString(), shifts: shifts, settings: settings };
+    var name = 'shift-backup-' + isoDay(new Date()) + '.json';
+    var file = new File([JSON.stringify(data, null, 2)], name, { type: 'application/json' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: 'Shift backup' }).catch(function () {});
+    } else {
+      document.getElementById('exportBtn').click();
+    }
+  });
+</script>
+</body>
+</html>
