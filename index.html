@@ -261,7 +261,7 @@
         <button type="button" class="btn ghost" id="shareBtn">Share backup</button>
         <button type="button" class="btn ghost" id="importBtn">Restore backup</button>
       </div>
-      <input type="file" id="importFile" accept="application/json,.json" hidden>
+      <input type="file" id="importFile" accept="application/json,text/plain,.json,.txt" hidden>
     </div>
     <div class="error" id="s-error" role="alert"></div>
     <div class="form-actions">
@@ -1069,11 +1069,14 @@
   // Share backup (email, Drive, etc.) from the phone's share menu
   document.getElementById('shareBtn').addEventListener('click', function () {
     var data = { app: 'shift-organizer', version: 1, exported: new Date().toISOString(), shifts: shifts, settings: settings };
-    var name = 'shift-backup-' + isoDay(new Date()) + '.json';
-    var file = new File([JSON.stringify(data, null, 2)], name, { type: 'application/json' });
+    var name = 'shift-backup-' + isoDay(new Date()) + '.txt';
+    var file = new File([JSON.stringify(data, null, 2)], name, { type: 'text/plain' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      navigator.share({ files: [file], title: 'Shift backup' }).catch(function () {});
+      navigator.share({ files: [file], title: 'Shift backup' }).catch(function (err) {
+        if (err && err.name !== 'AbortError') alert('Sharing failed: ' + err.name);
+      });
     } else {
+      alert('This browser cannot share files, so the backup will download instead.');
       document.getElementById('exportBtn').click();
     }
   });
