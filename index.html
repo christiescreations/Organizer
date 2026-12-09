@@ -263,6 +263,22 @@
       </div>
       <input type="file" id="importFile" accept="application/json,text/plain,.json,.txt" hidden>
     </div>
+        <div>
+      <strong>Shift reminders</strong>
+      <div class="hint">Adds your confirmed upcoming shifts to your phone's calendar with an alert.</div>
+      <label style="margin-top:8px">Remind me
+        <select id="remindLead">
+          <option value="60">1 hour before</option>
+          <option value="120" selected>2 hours before</option>
+          <option value="180">3 hours before</option>
+          <option value="720">12 hours before</option>
+          <option value="1440">1 day before</option>
+        </select>
+      </label>
+      <div class="form-actions" style="margin-top:8px">
+        <button type="button" class="btn ghost" id="remindBtn">Add shifts to calendar</button>
+      </div>
+    </div>
     <div class="error" id="s-error" role="alert"></div>
     <div class="form-actions">
       <button type="button" class="btn ghost" id="sCloseBtn">Close</button>
@@ -1079,6 +1095,53 @@
       alert('This browser cannot share files, so the backup will download instead.');
       document.getElementById('exportBtn').click();
     }
+  });
+    // Shift reminders: export confirmed upcoming shifts as a calendar file with alarms
+  function icsStamp(d) {
+    return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + 'T' +
+      pad(d.getHours()) + pad(d.getMinutes()) + '00';
+  }
+  function icsText(t) {
+    return String(t).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+  }
+
+  document.getElementById('remindBtn').addEventListener('click', function () {
+    var now = new Date();
+    var lead = Number(document.getElementById('remindLead').value) || 120;
+    var list = shifts.filter(function (s) {
+      return s.status === 'confirmed' && bounds(s).end > now;
+    }).sort(function (a, b) { return bounds(a).start - bounds(b).start; });
+
+    if (!list.length) { alert('No confirmed upcoming shifts to add yet.'); return; }
+
+    var lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Shift Organizer//EN', 'CALSCALE:GREGORIAN'];
+    list.forEach(function (s) {
+      var b = bounds(s);
+      lines.push(
+        'BEGIN:VEVENT',
+        'UID:' + s.id + '@shift-organizer',
+        'DTSTAMP:' + icsStamp(now) + 'Z'.slice(0, 0),
+        'DTSTART:' + icsStamp(b.start),
+        'DTEND:' + icsStamp(b.end),
+        'SUMMARY:' + icsText('Shift: ' + s.agency),
+        'DESCRIPTION:' + icsText(fmtTime(s.start) + ' to ' + fmtTime(s.end)),
+        'BEGIN:VALARM',
+        'TRIGGER:-PT' + lead + 'M',
+        'ACTION:DISPLAY',
+        'DESCRIPTION:' + icsText('Shift with ' + s.agency + ' at ' + fmtTime(s.start)),
+        'END:VALARM',
+        'END:VEVENT'
+      );
+    });
+    lines.push('END:VCALENDAR');
+
+    var name = 'my-shifts-' + isoDay(now) + '.ics';
+    var blob = new Blob([lines.join('\r\n')], { type: 'text/calendar' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    alert(list.length + (list.length === 1 ? ' shift' : ' shifts') + ' saved. Open the downloaded file and choose your calendar app to add them.');
   });
 </script>
 </body>
