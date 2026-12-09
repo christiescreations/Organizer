@@ -460,6 +460,7 @@
       }
     } else if (section === 'upcoming') {
       html += '<div class="actions">' +
+        '<button class="btn ghost" data-act="gcal" data-id="' + s.id + '">Add to calendar</button>' +
         '<button class="btn ghost" data-act="cancel" data-id="' + s.id + '">Cancel shift</button></div>';
     } else {
       html += '<div class="actions"><button class="link" data-act="edit" data-id="' + s.id + '">Edit</button><button class="link" data-act="remove" data-id="' + s.id + '">Remove</button></div>';
@@ -522,7 +523,16 @@
     if (!s) return;
     var act = b.getAttribute('data-act');
     if (act === 'edit') { openEdit(s); return; }
-
+    if (act === 'gcal') {
+      var gb = bounds(s);
+      var url = 'https://calendar.google.com/calendar/render?action=TEMPLATE' +
+        '&text=' + encodeURIComponent('Shift: ' + s.agency) +
+        '&dates=' + icsStamp(gb.start) + '/' + icsStamp(gb.end) +
+        '&ctz=' + encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone) +
+        '&details=' + encodeURIComponent(fmtTime(s.start) + ' to ' + fmtTime(s.end));
+      window.open(url, '_blank');
+      return;
+    }
     if (act === 'yes' || act === 'worked') {
       var prev = s.status;
       s.status = 'confirmed';
