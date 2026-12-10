@@ -263,18 +263,27 @@
       </div>
       <input type="file" id="importFile" accept="application/json,text/plain,.json,.txt" hidden>
     </div>
-        <div>
+    <div>
       <strong>Shift reminders</strong>
       <div class="hint">Adds your confirmed upcoming shifts to your phone's calendar with an alert.</div>
       <label style="margin-top:8px">Remind me
         <select id="remindLead">
+          <option value="5">5 minutes before</option>
+          <option value="15">15 minutes before</option>
+          <option value="30">30 minutes before</option>
           <option value="60">1 hour before</option>
           <option value="120" selected>2 hours before</option>
           <option value="180">3 hours before</option>
           <option value="720">12 hours before</option>
           <option value="1440">1 day before</option>
+          <option value="custom">Custom...</option>
         </select>
       </label>
+      <div id="remindCustomWrap" hidden>
+        <label>Minutes before the shift
+          <input id="remindCustom" type="number" min="1" max="10080" step="1" placeholder="e.g. 45">
+        </label>
+      </div>
       <div class="form-actions" style="margin-top:8px">
         <button type="button" class="btn ghost" id="remindBtn">Add shifts to calendar</button>
       </div>
@@ -1138,7 +1147,9 @@
 
   document.getElementById('remindBtn').addEventListener('click', function () {
     var now = new Date();
-    var lead = Number(document.getElementById('remindLead').value) || 120;
+    var sel = document.getElementById('remindLead').value;
+    var lead = sel === 'custom' ? Math.round(Number(document.getElementById('remindCustom').value)) : Number(sel);
+    if (!lead || lead < 1) { alert('Enter how many minutes before the shift (1 or more).'); return; }
     var list = shifts.filter(function (s) {
       return s.status === 'confirmed' && bounds(s).end > now;
     }).sort(function (a, b) { return bounds(a).start - bounds(b).start; });
@@ -1173,6 +1184,10 @@
     a.download = name;
     document.body.appendChild(a); a.click(); a.remove();
     alert(list.length + (list.length === 1 ? ' shift' : ' shifts') + ' saved. Open the downloaded file and choose your calendar app to add them.');
+  });
+
+    document.getElementById('remindLead').addEventListener('change', function () {
+    document.getElementById('remindCustomWrap').hidden = this.value !== 'custom';
   });
 </script>
 </body>
