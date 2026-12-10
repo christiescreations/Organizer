@@ -7,9 +7,6 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#16252F">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#16252F">
-<link rel="apple-touch-icon" href="icon-192.png">
 <style>
   :root {
     --bg: #EEF2F4;
@@ -1114,12 +1111,6 @@
     });
   }
   render();
-    // Offline support
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', function () {
-      navigator.serviceWorker.register('sw.js').catch(function () {});
-    });
-  }
 
   // Share backup (email, Drive, etc.) from the phone's share menu
   document.getElementById('shareBtn').addEventListener('click', function () {
