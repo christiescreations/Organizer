@@ -761,7 +761,7 @@
   });
   // Backup and restore
   document.getElementById('exportBtn').addEventListener('click', function () {
-    var data = { app: 'shift-organizer', version: 1, exported: new Date().toISOString(), shifts: shifts, settings: settings };
+    var data = { app: 'shift-organizer', version: 1, exported: new Date().toISOString(), shifts: shifts, settings: settings, reminders: reminders };
     var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -789,6 +789,7 @@
         if (!confirm('Restore ' + data.shifts.length + ' shifts? This replaces the shifts currently on this device.')) return;
         shifts = data.shifts;
         if (data.settings && data.settings.fixed) settings = data.settings;
+        if (Array.isArray(data.reminders)) { reminders = data.reminders; saveReminders(); }
         save(); saveSettings();
         sdlg.close();
         render();
@@ -925,6 +926,25 @@
     filterVal = '';
     render();
   });
+  // Reminders storage
+  var RKEY = 'psw-reminders-v1';
+  var reminders = loadReminders();
+
+  function loadReminders() {
+    try {
+      var r = JSON.parse(localStorage.getItem(RKEY));
+      return Array.isArray(r) ? r : [];
+    } catch (e) {
+      return [];
+    }
+  }
+  function saveReminders() {
+    try {
+      localStorage.setItem(RKEY, JSON.stringify(reminders));
+    } catch (e) {
+      alert('This device would not let the app save your reminders.');
+    }
+  }
   // Month calendar
   var view = 'list';
   var calMonth = new Date();
@@ -1094,7 +1114,7 @@
 
   // Share backup (email, Drive, etc.) from the phone's share menu
   document.getElementById('shareBtn').addEventListener('click', function () {
-    var data = { app: 'shift-organizer', version: 1, exported: new Date().toISOString(), shifts: shifts, settings: settings };
+    var data = { app: 'shift-organizer', version: 1, exported: new Date().toISOString(), shifts: shifts, settings: settings, reminders: reminders };
     var name = 'shift-backup-' + isoDay(new Date()) + '.txt';
     var file = new File([JSON.stringify(data, null, 2)], name, { type: 'text/plain' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -1106,7 +1126,8 @@
       document.getElementById('exportBtn').click();
     }
   });
-    // Shift reminders: export confirmed upcoming shifts as a calendar file with alarms
+
+  // Shift reminders: export confirmed upcoming shifts as a calendar file with alarms
   function icsStamp(d) {
     return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + 'T' +
       pad(d.getHours()) + pad(d.getMinutes()) + '00';
