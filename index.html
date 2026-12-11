@@ -1261,7 +1261,8 @@
   ]);
   var moreChoice = choiceDialog('More', [
     { label: 'Monthly report', ghost: true, run: function () { document.getElementById('reportBtn').click(); } },
-    { label: 'Settings', ghost: true, run: function () { document.getElementById('settingsBtn').click(); } }
+    { label: 'Settings', ghost: true, run: function () { document.getElementById('settingsBtn').click(); } },
+    { label: 'Reminders', ghost: true, run: function () { openReminders(); } }
   ]);
   newAdd.addEventListener('click', function () { addChoice.showModal(); });
   more.addEventListener('click', function () { moreChoice.showModal(); });
