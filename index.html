@@ -1329,7 +1329,6 @@
       );
     });
     lines.push('END:VCALENDAR');
-
     var name = 'my-shifts-' + isoDay(now) + '.ics';
     var blob = new Blob([lines.join('\r\n')], { type: 'text/calendar' });
     var a = document.createElement('a');
@@ -1338,7 +1337,6 @@
     document.body.appendChild(a); a.click(); a.remove();
     alert(list.length + (list.length === 1 ? ' shift' : ' shifts') + ' saved. Open the downloaded file and choose your calendar app to add them.');
   });
-
     document.getElementById('remindLead').addEventListener('change', function () {
     document.getElementById('remindCustomWrap').hidden = this.value !== 'custom';
   });
