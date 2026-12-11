@@ -978,6 +978,141 @@
       skipRetryMinutes: 5
     };
   }
+    // ===== REMINDERS (Part 2) =====
+  var rState = {};   // runtime only: when each reminder fires next (not saved)
+
+  function todayAt(hhmm, base) {
+    var p = hhmm.split(':'), d = new Date(base || new Date());
+    d.setHours(Number(p[0]), Number(p[1]), 0, 0);
+    return d;
+  }
+  // Next time a window reminder fires after "from", or null if the day's window is over
+  function nextWindowFire(r, from) {
+    var start = todayAt(r.startTime, from), end = todayAt(r.endTime, from);
+    var step = r.everyMinutes * 60000;
+    if (from < start) return start;
+    var t = new Date(start.getTime() + (Math.floor((from - start) / step) + 1) * step);
+    return t <= end ? t : null;
+  }
+
+  // Reminders screen
+  var remDlg = document.createElement('dialog');
+  remDlg.innerHTML =
+    '<form method="dialog" novalidate id="remForm">' +
+    '<h2>Reminders</h2><div id="remList"></div>' +
+    '<strong>New repeating reminder</strong>' +
+    '<label>Question<input id="rm-ask" placeholder="Did you drink water?" autocomplete="off"></label>' +
+    '<div class="row"><label>From<input id="rm-start" type="time" value="10:00"></label>' +
+    '<label>Until<input id="rm-end" type="time" value="23:00"></label></div>' +
+    '<label>Ask every (minutes)<input id="rm-every" type="number" min="1" value="10"></label>' +
+    '<label>Reply when you tap Yes<input id="rm-yes" placeholder="Nice one!" autocomplete="off"></label>' +
+    '<label>Reply when you tap Skip<input id="rm-skip" placeholder="No worries, I will ask again soon." autocomplete="off"></label>' +
+    '<div class="error" id="rm-error" role="alert"></div>' +
+    '<div class="form-actions"><button type="button" class="btn ghost" id="rmClose">Close</button>' +
+    '<button type="submit" class="btn">Add reminder</button></div></form>';
+  document.body.appendChild(remDlg);
+
+  function renderRemList() {
+    var box = document.getElementById('remList');
+    var wins = reminders.filter(function (r) { return r.type === 'window'; });
+    box.innerHTML = wins.length ? wins.map(function (r) {
+      return '<div class="card" style="margin-bottom:10px"><div class="agency">' + esc(r.msgAsk || 'Reminder') + '</div>' +
+        '<div class="time">Every ' + r.everyMinutes + ' min, ' + fmtTime(r.startTime) + ' to ' + fmtTime(r.endTime) +
+        (r.enabled ? '' : ' (off)') + '</div>' +
+        '<div class="actions"><button type="button" class="btn ghost" data-rid="' + r.id + '" data-ract="toggle">' + (r.enabled ? 'Turn off' : 'Turn on') + '</button>' +
+        '<button type="button" class="btn no" data-rid="' + r.id + '" data-ract="del">Delete</button></div></div>';
+    }).join('') : '<p class="hint">No reminders yet.</p>';
+  }
+  function openReminders() { renderRemList(); document.getElementById('rm-error').textContent = ''; remDlg.showModal(); }
+
+  document.getElementById('remList').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-rid]');
+    if (!b) return;
+    var id = b.getAttribute('data-rid');
+    if (b.getAttribute('data-ract') === 'del') {
+      if (!confirm('Delete this reminder?')) return;
+      reminders = reminders.filter(function (r) { return r.id !== id; });
+    } else {
+      reminders.forEach(function (r) { if (r.id === id) r.enabled = !r.enabled; });
+    }
+    delete rState[id];
+    saveReminders(); renderRemList();
+  });
+  document.getElementById('rmClose').addEventListener('click', function () { remDlg.close(); });
+
+  document.getElementById('remForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var rerr = document.getElementById('rm-error');
+    var ask = document.getElementById('rm-ask').value.trim();
+    var start = document.getElementById('rm-start').value, end = document.getElementById('rm-end').value;
+    var every = Math.round(Number(document.getElementById('rm-every').value));
+    if (!ask) { rerr.textContent = 'Type the question to ask.'; return; }
+    if (!start || !end || end <= start) { rerr.textContent = 'Until must be later than From, on the same day.'; return; }
+    if (!every || every < 1) { rerr.textContent = 'Enter how often, in minutes.'; return; }
+    var r = newReminder('window');
+    r.msgAsk = ask; r.startTime = start; r.endTime = end; r.everyMinutes = every;
+    r.msgYes = document.getElementById('rm-yes').value.trim();
+    r.msgSkip = document.getElementById('rm-skip').value.trim();
+    reminders.push(r); saveReminders();
+    document.getElementById('rm-ask').value = '';
+    document.getElementById('rm-yes').value = '';
+    document.getElementById('rm-skip').value = '';
+    rerr.textContent = '';
+    renderRemList();
+  });
+
+  // Popup: Yes / Skip
+  var popEl = document.createElement('dialog');
+  popEl.innerHTML = '<div style="padding:20px;display:grid;gap:14px"><h2 id="popText" style="margin:0"></h2><div class="form-actions" id="popBtns"></div></div>';
+  document.body.appendChild(popEl);
+  popEl.addEventListener('cancel', function (e) { e.preventDefault(); });   // Esc must not dismiss it
+
+  function popButtons(list) {
+    var box = document.getElementById('popBtns');
+    box.innerHTML = '';
+    list.forEach(function (o) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'btn' + (o.ghost ? ' ghost' : ''); b.textContent = o.label;
+      b.addEventListener('click', o.run);
+      box.appendChild(b);
+    });
+  }
+  function showPop(r) {
+    document.getElementById('popText').textContent = r.msgAsk || 'Reminder';
+    popButtons([
+      { label: 'Yes', run: function () {
+          rState[r.id] = { next: nextWindowFire(r, new Date()), day: isoDay(new Date()) };
+          showReply(r.msgYes || 'Nice one!');
+      } },
+      { label: 'Skip', ghost: true, run: function () {
+          var t = new Date(Date.now() + (r.skipRetryMinutes || 5) * 60000);
+          rState[r.id] = { next: t <= todayAt(r.endTime) ? t : null, day: isoDay(new Date()) };
+          showReply(r.msgSkip || 'No worries, I will ask again soon.');
+      } }
+    ]);
+    popEl.showModal();
+  }
+  function showReply(text) {
+    document.getElementById('popText').textContent = text;
+    popButtons([{ label: 'OK', run: function () { popEl.close(); } }]);
+  }
+
+  // Checks every 15 seconds (only runs while the app is open)
+  function tickReminders() {
+    if (popEl.open) return;
+    var now = new Date(), today = isoDay(now);
+    reminders.forEach(function (r) {
+      if (popEl.open || r.type !== 'window' || !r.enabled) return;
+      var st = rState[r.id];
+      if (!st || (st.next === null && st.day !== today)) {
+        st = rState[r.id] = { next: nextWindowFire(r, now), day: today };
+      }
+      if (st.next && now >= st.next) showPop(r);
+    });
+  }
+  setInterval(tickReminders, 15000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) tickReminders(); });
+  // ===== END REMINDERS =====
   // Month calendar
   var view = 'list';
   var calMonth = new Date();
