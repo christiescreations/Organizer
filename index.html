@@ -951,6 +951,33 @@
       alert('This device would not let the app save your reminders.');
     }
   }
+
+    // One reminder object. type: "window" | "oneoff" | "shiftRelative"
+  function newReminder(type) {
+    return {
+      id: String(Date.now()) + Math.random().toString(36).slice(2, 6),
+      type: type,
+      enabled: true,
+
+      // window type: e.g. water 10:00 to 23:00 every 10 min
+      startTime: '10:00',
+      endTime: '23:00',
+      everyMinutes: 10,
+
+      // oneoff type: a date/time plus a heads-up
+      at: null,               // ISO string
+      leadMinutes: 5,
+
+      // shiftRelative type: e.g. 2 hours before any shift
+      minutesBeforeShift: 120,
+
+      // messages (blank = use defaults)
+      msgAsk: '',
+      msgYes: '',
+      msgSkip: '',
+      skipRetryMinutes: 5
+    };
+  }
   // Month calendar
   var view = 'list';
   var calMonth = new Date();
