@@ -5,9 +5,35 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shift Organizer</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#16252F">
+<meta name="theme-color" content="#7B2121">
 <link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Lobster&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
+.swatches { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+.sw { position: relative; display: grid; justify-items: center; gap: 4px; font-weight: 500; font-size: .8rem; cursor: pointer; }
+.sw input { position: absolute; opacity: 0; width: 1px; height: 1px; min-height: 0; }
+.sw .chip { width: 52px; height: 52px; border-radius: 12px; display: grid; place-items: center; font-weight: 700; border: 2px solid transparent; }
+.sw input:checked + .chip { border-color: var(--ink); box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink); }
+.sw input:checked + .chip::after { content: "✓"; position: absolute; top: 2px; right: 6px; font-size: .9rem; }
+.sw input:focus-visible + .chip { outline: 3px solid var(--focus); outline-offset: 3px; }
+.sec { font-size: 1rem; margin: 20px 0 8px; }
+.bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; max-width: 560px; margin: 0 auto;
+  background: var(--bg); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(5, 1fr);
+  padding: 8px 4px calc(8px + env(safe-area-inset-bottom)); }
+.bottom-nav button { background: none; border: 0; display: grid; justify-items: center; gap: 2px;
+  min-height: 56px; padding: 0; cursor: pointer; color: var(--muted); font-size: .75rem; font-weight: 500; }
+.bottom-nav .pill { display: inline-flex; padding: 4px 16px; border-radius: 999px; }
+.bottom-nav svg, .fab svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.bottom-nav [aria-current="page"] { color: var(--primary); font-weight: 700; }
+.bottom-nav [aria-current="page"] .pill { background: var(--primary); color: var(--on-primary); }
+.fab { position: fixed; z-index: 30; right: max(20px, calc((100vw - 560px) / 2 + 20px)); bottom: calc(84px + env(safe-area-inset-bottom));
+  width: 56px; height: 56px; border-radius: 50%; border: 0; background: var(--primary); color: var(--on-primary); display: grid; place-items: center; cursor: pointer; }
+.fab svg { width: 28px; height: 28px; stroke-width: 2.5; }
+.fab-menu { position: fixed; inset: 0; z-index: 40; background: rgba(43, 43, 43, .45);
+  display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-end; gap: 12px;
+  padding: 0 20px calc(152px + env(safe-area-inset-bottom)); }
+.fab-menu button { background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 16px;
+  padding: 14px 20px; min-height: 48px; font-weight: 600; cursor: pointer; }
   :root {
     --bg: #EEF2F4;
     --surface: #FFFFFF;
@@ -141,32 +167,92 @@
   .bang { position: absolute; top: 2px; right: 4px; color: var(--danger); font-weight: 800; font-size: 0.8rem; }
   .cal-key { margin-top: 10px; color: var(--muted); font-size: 0.85rem; }
   #addBtn, #weekBtn, #reportBtn, #settingsBtn { display: none; }
+  /* ===== UX restyle ===== */
+:root {
+  --bg: #F7F2EB; --surface: #FFFFFF; --ink: #2B2B2B; --muted: #605E59; --line: #E7E2DB;
+  --confirmed: #2E7D32; --scheduled: #9A5B00; --danger: #B3261E; --focus: #7B2121;
+  --primary: #7B2121; --primary-deep: #6B0F0F; --on-primary: #F7F2EB;
+}
+[hidden] { display: none !important; }
+body { font-family: Roboto, "Segoe UI", system-ui, -apple-system, sans-serif; }
+h1, h2 { font-family: "Lobster", cursive; font-weight: 400; color: var(--primary); letter-spacing: 0; }
+h1 { font-size: 1.9rem; }
+dialog h2 { font-size: 1.6rem; }
+.btn { background: var(--primary); color: var(--on-primary); border-radius: 16px; }
+.btn:hover { background: var(--primary-deep); }
+.btn.ghost { background: transparent; color: var(--primary); border: 2px solid var(--primary); }
+.btn.no { background: transparent; color: var(--primary); border: 2px solid var(--primary); }
+.card { border-radius: 16px; border: 1px solid var(--line); border-left: 8px solid var(--agency, var(--primary)); }
+.tabs, .seg { border-radius: 12px; }
+.tab[aria-selected="true"], .seg button[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); }
+.chips label.day:has(input:checked) { border-color: var(--primary); background: #FFEDEB; }
+.cal-day { background: #F5F0E9; }
+.cal-day.sel { border-color: var(--primary); background: #FFEDEB; }
+input, select { border-color: #CAC6BF; border-radius: 12px; }
+dialog::backdrop { background: rgba(43, 43, 43, .45); }
+dialog { width: 100%; max-width: 560px; margin: auto auto 0; max-height: 92vh; border-radius: 16px 16px 0 0; }
+.ask { margin: 12px 0 0; font-weight: 600; }
+@media print { .bottom-nav, .fab, .fab-menu { display: none !important; } }
+.screen { max-width: 560px; margin: 0 auto; padding: 16px 16px 140px; }
+.screen form { display: grid; gap: 14px; }
+.screen h2 { font-size: 1.9rem; margin: 8px 0 4px; }
+#rCloseBtn, #sCloseBtn, #rmClose { display: none; }
+@media print { .screen { display: none !important; } }
+details.set { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
+details.set > summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between;
+  align-items: center; padding: 14px 16px; min-height: 52px; font-weight: 700; font-size: 1.05rem; }
+details.set > summary::-webkit-details-marker { display: none; }
+details.set > summary::after { content: ""; width: 10px; height: 10px; margin-right: 4px;
+  border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted);
+  transform: rotate(45deg); transition: transform .15s; }
+details.set[open] > summary::after { transform: rotate(-135deg); }
+details.set .body { padding: 14px 16px 16px; display: grid; gap: 14px; border-top: 1px solid var(--line); }
+.danger-zone { margin-top: 6px; padding-top: 14px; border-top: 1px solid var(--line); }
+.btn.danger { background: #FFEDEA; color: var(--danger); border: 2px solid var(--danger); width: 100%; }
+.btn.danger:hover { background: #FBDCD8; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <h1>Shift Organizer</h1>
-    <div class="hbtns">
-      <button class="btn ghost" id="reportBtn" type="button">Report</button>
-      <button class="btn ghost" id="settingsBtn" type="button">Settings</button>
-      <button class="btn ghost" id="weekBtn" type="button">Add week</button>
-      <button class="btn" id="addBtn" type="button">Add shift</button>
+  <section id="screen-home">
+    <header><h1>Home</h1></header>
+    <div id="homeBody"></div>
+  </section>
+
+  <section id="screen-shifts" hidden>
+    <header><h1>Shifts</h1></header>
+    <div id="banner"></div>
+    <div class="tabs" role="tablist" aria-label="Shift sections">
+      <button class="tab" role="tab" id="tab-upcoming" data-tab="upcoming">Confirmed <span class="n" id="n-upcoming">0</span></button>
+      <button class="tab" role="tab" id="tab-scheduled" data-tab="scheduled">Pending <span class="n" id="n-scheduled">0</span></button>
+      <button class="tab" role="tab" id="tab-past" data-tab="past">Past <span class="n" id="n-past">0</span></button>
     </div>
-  </header>
-  <div id="banner"></div>
+    <div class="filter"><select id="filter" aria-label="Filter by agency"></select></div>
+    <div class="summary" id="summary"></div>
+    <div class="list" id="list" role="tabpanel" aria-live="polite"></div>
+  </section>
 
-  <div class="tabs" role="tablist" aria-label="Shift sections">
-    <button class="tab" role="tab" id="tab-upcoming" data-tab="upcoming">Upcoming <span class="n" id="n-upcoming">0</span></button>
-    <button class="tab" role="tab" id="tab-scheduled" data-tab="scheduled">Scheduled <span class="n" id="n-scheduled">0</span></button>
-    <button class="tab" role="tab" id="tab-past" data-tab="past">Past <span class="n" id="n-past">0</span></button>
+  <div class="hbtns" style="display:none">
+    <button class="btn ghost" id="reportBtn" type="button">Report</button>
+    <button class="btn ghost" id="settingsBtn" type="button">Settings</button>
+    <button class="btn ghost" id="weekBtn" type="button">Add week</button>
+    <button class="btn" id="addBtn" type="button">Add shift</button>
   </div>
-
-  <div class="filter"><select id="filter" aria-label="Filter by agency"></select></div>
-  <div class="summary" id="summary"></div>
-  <div class="list" id="list" role="tabpanel" aria-live="polite"></div>
-
   <p class="foot">Shifts are saved on this device only.</p>
+</div>
+
+<nav class="bottom-nav" aria-label="Main">
+  <button type="button" data-nav="home" aria-current="page"><span class="pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></span>Home</button>
+  <button type="button" data-nav="shifts"><span class="pill"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>Shifts</button>
+  <button type="button" data-nav="reminders"><span class="pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg></span>Reminders</button>
+  <button type="button" data-nav="report"><span class="pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 13h6M9 17h6"/></svg></span>Report</button>
+  <button type="button" data-nav="settings"><span class="pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></span>Settings</button>
+</nav>
+<button type="button" class="fab" id="fab" aria-label="Add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+<div class="fab-menu" id="fabMenu" hidden>
+  <button type="button" data-add="shift">One shift</button>
+  <button type="button" data-add="week">Whole week</button>
+  <button type="button" data-add="reminder">Reminder</button>
 </div>
 
 <dialog id="sheet">
@@ -189,14 +275,15 @@
     </div>
     <div id="f-actual-wrap" hidden><label>Actual hours worked (optional)<input id="f-actual" type="number" min="0" max="24" step="0.25"><span class="hint">Use this if the shift ran longer or shorter than scheduled. The report uses it.</span></label></div>
     <div class="error" id="f-error" role="alert"></div>
-    <div class="form-actions">
-      <button type="button" class="btn ghost" id="cancelBtn">Close</button>
-      <button type="submit" class="btn" id="saveBtn">Save as scheduled</button>
+    <div class="form-actions" style="flex-direction:column">
+      <button type="submit" class="btn" id="saveBtn" data-status="confirmed">Save as confirmed</button>
+      <button type="submit" class="btn ghost" id="savePendingBtn" data-status="scheduled">Save as pending</button>
+      <button type="button" class="link" id="cancelBtn">Close</button>
     </div>
   </form>
 </dialog>
 
-<dialog id="report">
+<section id="report" class="screen" hidden>
   <form id="rform" method="dialog" novalidate>
     <h2>Monthly report</h2>
     <div class="row">
@@ -210,7 +297,7 @@
       <button type="button" class="btn" id="printBtn">Print / PDF</button>
     </div>
   </form>
-</dialog>
+</section>
 <div id="printArea"></div>
 <dialog id="weekDlg">
   <form id="weekForm" method="dialog" novalidate>
@@ -230,68 +317,91 @@
       <input id="w-tname" placeholder="e.g. Morning" autocomplete="off">
     </label>
     <div class="error" id="w-error" role="alert"></div>
-    <div class="form-actions">
-      <button type="button" class="btn ghost" id="wCloseBtn">Close</button>
-      <button type="submit" class="btn" id="wSaveBtn">Add shifts</button>
+    <div class="form-actions" style="flex-direction:column">
+      <button type="submit" class="btn" id="wSaveBtn" data-status="confirmed">Add shifts as confirmed</button>
+      <button type="submit" class="btn ghost" id="wPendingBtn" data-status="scheduled">Add shifts as pending</button>
+      <button type="button" class="link" id="wCloseBtn">Close</button>
     </div>
   </form>
 </dialog>
 
-<dialog id="settings">
+<section id="settings" class="screen" hidden>
   <form id="sform" method="dialog" novalidate>
     <h2>Settings</h2>
-    <label>Minimum rest between shifts (hours)
-      <input id="s-rest" type="number" min="0" max="24" step="0.5">
-      <span class="hint">Shifts closer together than this are flagged. Use 0 to turn it off.</span>
-    </label>
-    <label class="check"><input type="checkbox" id="s-fixed-on"> I have a fixed job</label>
-    <div class="days" id="s-days"></div>
-    <div class="row">
-      <label>Fixed job start <input id="s-start" type="time"></label>
-      <label>Fixed job end <input id="s-end" type="time"></label>
-    </div>
-    <div>
-      <strong>Backup</strong>
-      <div class="hint">Save your shifts and settings to a file, or load them back.</div>
-      <div class="form-actions" style="margin-top:8px">
+
+    <details class="set" open>
+      <summary>Shifts &amp; clashes</summary>
+      <div class="body">
+        <label>Minimum rest between shifts (hours)
+          <input id="s-rest" type="number" min="0" max="24" step="0.5">
+          <span class="hint">Shifts closer together than this are flagged. Use 0 to turn it off.</span>
+        </label>
+        <label class="check"><input type="checkbox" id="s-fixed-on"> I have a fixed job</label>
+        <div id="fixedBox" hidden>
+          <div class="hint">Shifts that overlap these hours are flagged.</div>
+          <div class="days" id="s-days"></div>
+          <div class="row">
+            <label>Fixed job start <input id="s-start" type="time"></label>
+            <label>Fixed job end <input id="s-end" type="time"></label>
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <details class="set">
+      <summary>Calendar alerts</summary>
+      <div class="body">
+        <div class="hint">Adds your confirmed upcoming shifts to your phone's calendar with an alert.</div>
+        <label>Remind me
+          <select id="remindLead">
+            <option value="5">5 minutes before</option>
+            <option value="15">15 minutes before</option>
+            <option value="30">30 minutes before</option>
+            <option value="60">1 hour before</option>
+            <option value="120" selected>2 hours before</option>
+            <option value="180">3 hours before</option>
+            <option value="720">12 hours before</option>
+            <option value="1440">1 day before</option>
+            <option value="custom">Custom...</option>
+          </select>
+        </label>
+        <div id="remindCustomWrap" hidden>
+          <label>Minutes before the shift
+            <input id="remindCustom" type="number" min="1" max="10080" step="1" placeholder="e.g. 45">
+          </label>
+        </div>
+        <button type="button" class="btn ghost" id="remindBtn">Add shifts to calendar</button>
+      </div>
+    </details>
+
+    <details class="set">
+      <summary>Data</summary>
+      <div class="body">
+        <div class="hint">Save your shifts and settings to a file, or load them back.</div>
         <button type="button" class="btn ghost" id="exportBtn">Download backup</button>
         <button type="button" class="btn ghost" id="shareBtn">Share backup</button>
         <button type="button" class="btn ghost" id="importBtn">Restore backup</button>
+        <input type="file" id="importFile" accept="application/json,text/plain,.json,.txt" hidden>
+        <div class="danger-zone">
+          <button type="button" class="btn danger" id="clearBtn">Clear all data</button>
+        </div>
       </div>
-      <input type="file" id="importFile" accept="application/json,text/plain,.json,.txt" hidden>
-    </div>
-    <div>
-      <strong>Shift reminders</strong>
-      <div class="hint">Adds your confirmed upcoming shifts to your phone's calendar with an alert.</div>
-      <label style="margin-top:8px">Remind me
-        <select id="remindLead">
-          <option value="5">5 minutes before</option>
-          <option value="15">15 minutes before</option>
-          <option value="30">30 minutes before</option>
-          <option value="60">1 hour before</option>
-          <option value="120" selected>2 hours before</option>
-          <option value="180">3 hours before</option>
-          <option value="720">12 hours before</option>
-          <option value="1440">1 day before</option>
-          <option value="custom">Custom...</option>
-        </select>
-      </label>
-      <div id="remindCustomWrap" hidden>
-        <label>Minutes before the shift
-          <input id="remindCustom" type="number" min="1" max="10080" step="1" placeholder="e.g. 45">
-        </label>
+    </details>
+
+    <details class="set">
+      <summary>About</summary>
+      <div class="body">
+        <div class="hint">Shift Organizer, version 1.0.0. Your shifts are saved on this device only.</div>
       </div>
-      <div class="form-actions" style="margin-top:8px">
-        <button type="button" class="btn ghost" id="remindBtn">Add shifts to calendar</button>
-      </div>
-    </div>
+    </details>
+
     <div class="error" id="s-error" role="alert"></div>
     <div class="form-actions">
       <button type="button" class="btn ghost" id="sCloseBtn">Close</button>
       <button type="submit" class="btn">Save settings</button>
     </div>
   </form>
-</dialog>
+</section>
 
 <script>
   var SKEY = 'psw-settings-v1';
@@ -309,7 +419,7 @@
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
   function fmtShortDate(d) {
-    return new Date(d + 'T00:00').toLocaleDateString('en-CA', { weekday: 'short', month: 'short', day: 'numeric' });
+    return new Date(d + 'T00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
   }
 
   // Fixed-job blocks on the day before, the day of, and the day after a shift
@@ -380,7 +490,7 @@
   }
 
   var KEY = 'psw-shifts-v1';
-  var PALETTE = ['#1B5FAA', '#8A3FA0', '#C2570C', '#0F7B7B', '#B0306A', '#5B6B1F'];
+  var PALETTE = ['#2A7F8E', '#C98A1B', '#5B7F3A', '#8A3FA0', '#B0306A', '#3B5BA5'];
   var shifts = load();
   var tab = 'upcoming';
 
@@ -419,8 +529,14 @@
     return h + ':' + m + ' ' + ap;
   }
   function fmtDate(d) {
-    var dt = new Date(d + 'T00:00');
-    return dt.toLocaleDateString('en-CA', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+    var dt = new Date(d + 'T00:00'), o = { weekday: 'short', month: 'short', day: 'numeric' };
+    if (dt.getFullYear() !== new Date().getFullYear()) o.year = 'numeric';
+    return dt.toLocaleDateString('en-US', o);
+  }
+  function endsNext(s) {
+    var b = bounds(s);
+    return b.end.getDate() === b.start.getDate() ? '' :
+      ' <span class="hint">(ends ' + b.end.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ')</span>';
   }
   function colorFor(name) {
     var h = 0, k = name.toLowerCase();
@@ -451,7 +567,7 @@
       '<div class="top"><span class="agency">' + esc(s.agency) + '</span>' +
       '<span class="hours">' + fmtHours(hoursOf(s)) + '</span></div>' +
       '<div class="when">' + fmtDate(s.date) + '</div>' +
-      '<div class="time">' + fmtTime(s.start) + ' to ' + fmtTime(s.end) + '</div>' + warnHtml(s, section);
+      '<div class="time">' + fmtTime(s.start) + ' – ' + fmtTime(s.end) + endsNext(s) + '</div>' + warnHtml(s, section);
 
     if (section === 'scheduled') {
       if (ended) {
@@ -460,7 +576,7 @@
           '<button class="btn yes" data-act="worked" data-id="' + s.id + '">I worked it</button>' +
           '<button class="btn no" data-act="no" data-id="' + s.id + '">Never confirmed</button></div>';
       } else {
-        html += '<div class="actions">' +
+        html += '<p class="ask">Did the agency confirm this shift?</p><div class="actions">' +
           '<button class="btn yes" data-act="yes" data-id="' + s.id + '">Yes, confirmed</button>' +
           '<button class="btn no" data-act="no" data-id="' + s.id + '">No</button></div>';
       }
@@ -477,7 +593,7 @@
 
   var EMPTY = {
     upcoming: 'No confirmed shifts coming up. Add a shift, then tap Yes when the agency confirms it.',
-    scheduled: 'Nothing waiting. Shifts you accept but are not confirmed yet appear here.',
+    scheduled: 'Nothing pending. Shifts you accepted that the agency has not confirmed yet appear here.',
     past: 'No finished shifts yet. Confirmed shifts move here after they end.'
   };
 
@@ -521,7 +637,7 @@
   });
 
   // Card buttons
-  document.getElementById('list').addEventListener('click', function (e) {
+  function onCardClick(e) {
     var b = e.target.closest('[data-act]');
     if (!b) return;
     var id = b.getAttribute('data-id');
@@ -560,6 +676,12 @@
     }
     save();
     render();
+  }
+  document.getElementById('list').addEventListener('click', onCardClick);
+  document.getElementById('homeBody').addEventListener('click', onCardClick);
+  document.getElementById('homeBody').addEventListener('click', function (e) {
+    if (!e.target.closest('[data-goto]')) return;
+    tab = 'scheduled'; view = 'list'; showScreen('shifts'); render();
   });
 
   // Add-shift sheet
@@ -588,9 +710,10 @@
     if (!start || !end) { err.textContent = 'Enter both a start and an end time.'; return; }
     if (start === end) { err.textContent = 'Start and end times cannot be the same.'; return; }
 
+    var picked = (e.submitter && e.submitter.getAttribute('data-status')) || 'scheduled';
     var ns = {
       id: String(Date.now()) + Math.random().toString(36).slice(2, 6),
-      agency: agency, date: date, start: start, end: end, status: 'scheduled'
+      agency: agency, date: date, start: start, end: end, status: picked
     };
     var wasEdit = !!editingId;
     if (editingId) {
@@ -605,25 +728,28 @@
       err.innerHTML = '<strong>This shift clashes:</strong>' +
         found.map(function (c) { return esc(describe(ns, c)); }).join('<br>');
       override = true;
-      document.getElementById('saveBtn').textContent = 'Save anyway';
+      document.getElementById('saveBtn').textContent = editingId ? 'Save anyway' : 'Save as confirmed anyway';
+      document.getElementById('savePendingBtn').textContent = 'Save as pending anyway';
       return;
     }
     if (editingId) shifts = shifts.map(function (x) { return x.id === editingId ? ns : x; });
     else shifts.push(ns);
     editingId = null;
     save();
-    override = false;
-    document.getElementById('saveBtn').textContent = saveLabel();
+    resetOverride();
     document.getElementById('form').reset();
     sheet.close();
-    if (!wasEdit) tab = 'scheduled';
+    if (!wasEdit) tab = ns.status === 'confirmed' ? (bounds(ns).end < new Date() ? 'past' : 'upcoming') : 'scheduled';
     render();
   });
 
   function resetOverride() {
     override = false;
     document.getElementById('saveBtn').textContent = saveLabel();
+    document.getElementById('savePendingBtn').textContent = 'Save as pending';
+    document.getElementById('savePendingBtn').hidden = !!editingId;
   }
+
   document.getElementById('form').addEventListener('input', function () { resetOverride(); err.textContent = ''; });
   document.getElementById('addBtn').addEventListener('click', resetOverride);
 
@@ -668,7 +794,7 @@
     // Edit, filter, report
   var editingId = null;
   var filterVal = '';
-  function saveLabel() { return editingId ? 'Save changes' : 'Save as scheduled'; }
+  function saveLabel() { return editingId ? 'Save changes' : 'Save as confirmed'; }
 
   function openEdit(s) {
     editingId = s.id;
@@ -714,7 +840,7 @@
   }
   function reportTitle() {
     var m = document.getElementById('r-month').value, ag = document.getElementById('r-agency').value;
-    var label = m ? new Date(m + '-01T00:00').toLocaleDateString('en-CA', { month: 'long', year: 'numeric' }) : '';
+    var label = m ? new Date(m + '-01T00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : '';
     return 'Shift report: ' + label + (ag ? ' (' + ag + ')' : ' (all agencies)');
   }
   function reportHtml(rows) {
@@ -845,7 +971,10 @@
 
   function updateWeekBtn() {
     var n = document.querySelectorAll('#w-days input:checked').length;
-    document.getElementById('wSaveBtn').textContent = wOverride ? 'Add anyway' : (n ? 'Add ' + n + (n === 1 ? ' shift' : ' shifts') : 'Add shifts');
+    var what = n ? n + (n === 1 ? ' shift' : ' shifts') : 'shifts';
+    var tail = wOverride ? ' anyway' : '';
+    document.getElementById('wSaveBtn').textContent = 'Add ' + what + ' as confirmed' + tail;
+    document.getElementById('wPendingBtn').textContent = 'Add ' + what + ' as pending' + tail;
   }
 
   document.getElementById('weekBtn').addEventListener('click', function () {
@@ -895,13 +1024,13 @@
     var end = document.getElementById('w-end').value;
     var tname = document.getElementById('w-tname').value.trim();
     var days = Array.prototype.slice.call(document.querySelectorAll('#w-days input:checked')).map(function (c) { return c.value; });
-
+    var picked = (e.submitter && e.submitter.getAttribute('data-status')) || 'scheduled';
     if (!agency) { werr.textContent = 'Enter the agency name.'; return; }
     if (!start || !end || start === end) { werr.textContent = 'Enter different start and end times.'; return; }
     if (!days.length) { werr.textContent = 'Tap at least one day.'; return; }
 
     var fresh = days.map(function (d) {
-      return { id: String(Date.now()) + Math.random().toString(36).slice(2, 6), agency: agency, date: d, start: start, end: end, status: 'scheduled' };
+      return { id: String(Date.now()) + Math.random().toString(36).slice(2, 6), agency: agency, date: d, start: start, end: end, status: picked };
     });
     var pool = shifts.concat(fresh), msgs = [];
     fresh.forEach(function (ns, i) {
@@ -928,7 +1057,7 @@
       saveTemplates();
     }
     wdlg.close();
-    tab = 'scheduled';
+    tab = picked === 'confirmed' ? 'upcoming' : 'scheduled';
     filterVal = '';
     render();
   });
@@ -994,70 +1123,210 @@
     var t = new Date(start.getTime() + (Math.floor((from - start) / step) + 1) * step);
     return t <= end ? t : null;
   }
-
+  var NOTE_COLORS = [
+    { id: 'maroon',   name: 'Maroon',   bg: '#7B2121', fg: '#F7F2EB' },
+    { id: 'mustard',  name: 'Mustard',  bg: '#F2C94C', fg: '#2B2B2B' },
+    { id: 'sage',     name: 'Sage',     bg: '#CFE3C8', fg: '#2B2B2B' },
+    { id: 'sky',      name: 'Sky',      bg: '#CFE3F1', fg: '#2B2B2B' },
+    { id: 'blush',    name: 'Blush',    bg: '#F6D5D5', fg: '#2B2B2B' },
+    { id: 'lavender', name: 'Lavender', bg: '#E3DAF2', fg: '#2B2B2B' },
+    { id: 'teal',     name: 'Teal',     bg: '#1F5F6B', fg: '#FFFFFF' }
+  ];
   // Reminders screen
-  var remDlg = document.createElement('dialog');
-  remDlg.innerHTML =
-    '<form method="dialog" novalidate id="remForm">' +
-    '<h2>Reminders</h2><div id="remList"></div>' +
-    '<strong>New repeating reminder</strong>' +
-    '<label>Question<input id="rm-ask" placeholder="Did you drink water?" autocomplete="off"></label>' +
-    '<div class="row"><label>From<input id="rm-start" type="time" value="10:00"></label>' +
-    '<label>Until<input id="rm-end" type="time" value="23:00"></label></div>' +
-    '<label>Ask every (minutes)<input id="rm-every" type="number" min="1" value="10"></label>' +
-    '<label>Reply when you tap Yes<input id="rm-yes" placeholder="Nice one!" autocomplete="off"></label>' +
-    '<label>Reply when you tap Skip<input id="rm-skip" placeholder="No worries, I will ask again soon." autocomplete="off"></label>' +
-    '<div class="error" id="rm-error" role="alert"></div>' +
-    '<div class="form-actions"><button type="button" class="btn ghost" id="rmClose">Close</button>' +
-    '<button type="submit" class="btn">Add reminder</button></div></form>';
+ // Reminders screen
+  var remCss = document.createElement('style');
+  remCss.textContent =
+    '.rem-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}' +
+    '.rem-note{position:relative;min-height:120px;padding:16px;border-radius:16px 16px 0 16px;background:var(--nbg);color:var(--nfg);white-space:pre-wrap;overflow-wrap:anywhere;font-size:.9rem;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;clip-path:polygon(0 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%)}' +
+    '.rem-note::after{content:"";position:absolute;right:0;bottom:0;width:18px;height:18px;background:rgba(0,0,0,.25);clip-path:polygon(0 0,100% 0,0 100%)}' +
+    '.rem-note.off{background:#E7E2DB;color:#605E59}' +
+    '.rem-top{display:flex;justify-content:space-between;gap:6px;font-size:.75rem;font-weight:700;margin-bottom:8px}' +
+    '.rem-onoff{border:1px solid currentColor;background:none;color:inherit;border-radius:20px;padding:2px 8px;align-self:flex-start;cursor:pointer}' +
+    '.rem-note.peel{animation:remPeel .8s ease-in forwards}' +
+    '@keyframes remPeel{30%{transform:rotate(-4deg);clip-path:polygon(0 0,100% 0,100% 40%,40% 100%,0 100%)}100%{transform:translate(-110%,60px) rotate(-25deg);opacity:0;clip-path:polygon(0 0,100% 0,100% 5%,5% 100%,0 100%)}}' +
+    '@media (prefers-reduced-motion:reduce){.rem-note.peel{animation-duration:.01s}}' +
+    '.rem-toast{position:fixed;left:20px;right:20px;bottom:100px;max-width:520px;margin:auto;z-index:35;display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-radius:16px;background:#2B2B2B;color:#fff}';
+  document.head.appendChild(remCss);
+
+  var remDlg = document.createElement('section');
+  remDlg.id = 'screen-reminders'; remDlg.className = 'screen'; remDlg.hidden = true;
+  remDlg.innerHTML = '<h2>Reminders</h2><div class="seg"><button type="button" data-rview="list">List</button>' +
+    '<button type="button" data-rview="cal">Calendar</button></div><div id="remList"></div>';
   document.body.appendChild(remDlg);
 
-  function renderRemList() {
-    var box = document.getElementById('remList');
-    var wins = reminders.filter(function (r) { return r.type === 'window'; });
-    box.innerHTML = wins.length ? wins.map(function (r) {
-      return '<div class="card" style="margin-bottom:10px"><div class="agency">' + esc(r.msgAsk || 'Reminder') + '</div>' +
-        '<div class="time">Every ' + r.everyMinutes + ' min, ' + fmtTime(r.startTime) + ' to ' + fmtTime(r.endTime) +
-        (r.enabled ? '' : ' (off)') + '</div>' +
-        '<div class="actions"><button type="button" class="btn ghost" data-rid="' + r.id + '" data-ract="toggle">' + (r.enabled ? 'Turn off' : 'Turn on') + '</button>' +
-        '<button type="button" class="btn no" data-rid="' + r.id + '" data-ract="del">Delete</button></div></div>';
-    }).join('') : '<p class="hint">No reminders yet.</p>';
+  var remForm = document.createElement('dialog');
+  document.body.appendChild(remForm);
+  var remMenu = document.createElement('dialog');
+  document.body.appendChild(remMenu);
+
+  var remView = 'list', remMonth = new Date(), remDay = isoDay(new Date()), remEditing = null;
+  remMonth.setDate(1);
+
+  function field(label, id, type, value) {
+    return '<label>' + label + '<input id="' + id + '" type="' + type + '" value="' + esc(value == null ? '' : value) + '" autocomplete="off"></label>';
   }
-  function openReminders() { renderRemList(); document.getElementById('rm-error').textContent = ''; remDlg.showModal(); }
 
-  document.getElementById('remList').addEventListener('click', function (e) {
-    var b = e.target.closest('[data-rid]');
-    if (!b) return;
-    var id = b.getAttribute('data-rid');
-    if (b.getAttribute('data-ract') === 'del') {
-      if (!confirm('Delete this reminder?')) return;
-      reminders = reminders.filter(function (r) { return r.id !== id; });
-    } else {
-      reminders.forEach(function (r) { if (r.id === id) r.enabled = !r.enabled; });
-    }
-    delete rState[id];
-    saveReminders(); renderRemList();
+  function openRemForm(old, type) {
+    remEditing = old || null;
+    type = type || (old ? old.type : 'oneoff');
+    var r = old || {};
+    var skips = r.msgSkips || [r.msgSkip || ''];
+    var body = type === 'oneoff'
+      ? '<label>Note<textarea id="rm-text" rows="3" style="font:inherit;padding:12px;border-radius:12px;border:2px solid #CAC6BF">' + esc(r.text || '') + '</textarea></label>' +
+        field('Date', 'rm-date', 'date', r.date || (remView === 'cal' ? remDay : isoDay(new Date()))) +
+        field('Time', 'rm-time', 'time', r.date ? r.startTime : '') +
+        '<label>Heads-up before<select id="rm-lead">' + [0, 5, 10, 15, 30, 60, 120].map(function (n) {
+          return '<option value="' + n + '"' + (n === (r.leadMinutes == null ? 5 : r.leadMinutes) ? ' selected' : '') + '>' + (n ? n + ' minutes before' : 'No heads-up') + '</option>';
+        }).join('') + '</select></label>'
+      : field('Question', 'rm-ask', 'text', r.msgAsk) +
+        '<div class="row">' + field('From', 'rm-start', 'time', r.startTime || '10:00') + field('Until', 'rm-end', 'time', r.endTime || '23:00') + '</div>' +
+        field('Ask every (minutes)', 'rm-every', 'number', r.everyMinutes || 10) +
+        field('Reply when you tap Yes', 'rm-yes', 'text', r.msgYes) +
+        '<div id="rm-skips" style="display:grid;gap:14px">' + skips.map(function (s) {
+          return '<label>Reply when you tap Skip<input class="rm-skip" value="' + esc(s) + '"></label>';
+        }).join('') + '</div><button type="button" class="link" data-more>+ Add another reply</button>';
+
+    remForm.innerHTML = '<form novalidate><h2>' + (old ? 'Edit' : 'Add') + ' reminder</h2>' +
+      '<div class="seg"><button type="button" data-type="oneoff" aria-pressed="' + (type === 'oneoff') + '">One-time</button>' +
+      '<button type="button" data-type="window" aria-pressed="' + (type === 'window') + '">Repeating</button></div>' + body +
+      '<div><strong>Note colour</strong><div class="swatches">' + NOTE_COLORS.map(function (c) {
+        return '<label class="sw"><input type="radio" name="ncol" value="' + c.id + '"' + (c.id === (r.color || 'maroon') ? ' checked' : '') + '>' +
+          '<span class="chip" style="background:' + c.bg + ';color:' + c.fg + '">Aa</span>' + c.name + '</label>';
+      }).join('') + '</div></div><div class="error" id="rm-error" role="alert"></div>' +
+      '<button type="submit" class="btn">' + (old ? 'Save changes' : 'Add reminder') + '</button>' +
+      '<button type="button" class="link" data-close>Close</button></form>';
+    if (!remForm.open) remForm.showModal();
+  }
+
+  remForm.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-type],[data-more],[data-close]');
+    if (!t) return;
+    if (t.hasAttribute('data-close')) remForm.close();
+    else if (t.hasAttribute('data-type')) openRemForm(remEditing, t.getAttribute('data-type'));
+    else document.getElementById('rm-skips').insertAdjacentHTML('beforeend', '<label>Next Skip reply<input class="rm-skip"></label>');
   });
-  document.getElementById('rmClose').addEventListener('click', function () { remDlg.close(); });
 
-  document.getElementById('remForm').addEventListener('submit', function (e) {
+  remForm.addEventListener('submit', function (e) {
     e.preventDefault();
-    var rerr = document.getElementById('rm-error');
-    var ask = document.getElementById('rm-ask').value.trim();
-    var start = document.getElementById('rm-start').value, end = document.getElementById('rm-end').value;
-    var every = Math.round(Number(document.getElementById('rm-every').value));
-    if (!ask) { rerr.textContent = 'Type the question to ask.'; return; }
-    if (!start || !end || end <= start) { rerr.textContent = 'Until must be later than From, on the same day.'; return; }
-    if (!every || every < 1) { rerr.textContent = 'Enter how often, in minutes.'; return; }
-    var r = newReminder('window');
-    r.msgAsk = ask; r.startTime = start; r.endTime = end; r.everyMinutes = every;
-    r.msgYes = document.getElementById('rm-yes').value.trim();
-    r.msgSkip = document.getElementById('rm-skip').value.trim();
-    reminders.push(r); saveReminders();
-    document.getElementById('rm-ask').value = '';
-    document.getElementById('rm-yes').value = '';
-    document.getElementById('rm-skip').value = '';
-    rerr.textContent = '';
+    function val(id) { return document.getElementById(id).value.trim(); }
+    function fail(msg) { document.getElementById('rm-error').textContent = msg; }
+    var type = document.getElementById('rm-text') ? 'oneoff' : 'window';
+    var r = newReminder(type);
+    if (remEditing) r.id = remEditing.id;
+    r.color = document.querySelector('input[name="ncol"]:checked').value;
+    if (type === 'oneoff') {
+      r.text = val('rm-text'); r.date = val('rm-date'); r.startTime = val('rm-time');
+      r.leadMinutes = Number(val('rm-lead'));
+      if (!r.text || !r.date || !r.startTime) return fail('Enter a note, date and time.');
+    } else {
+      r.msgAsk = val('rm-ask'); r.startTime = val('rm-start'); r.endTime = val('rm-end');
+      r.everyMinutes = Math.round(Number(val('rm-every')));
+      r.msgYes = val('rm-yes');
+      r.msgSkips = Array.prototype.map.call(document.querySelectorAll('.rm-skip'), function (i) { return i.value.trim(); }).filter(Boolean);
+      if (!r.msgAsk) return fail('Type the question to ask.');
+      if (!r.startTime || !r.endTime || r.endTime <= r.startTime) return fail('Until must be later than From.');
+      if (!(r.everyMinutes >= 1)) return fail('Enter how often, in minutes.');
+    }
+    if (remEditing) reminders = reminders.map(function (x) { return x.id === r.id ? r : x; });
+    else reminders.push(r);
+    delete rState[r.id]; delete snoozeUntil[r.id];
+    saveReminders(); remForm.close(); renderRemList();
+  });
+
+  function noteHtml(r) {
+    var c = NOTE_COLORS.filter(function (x) { return x.id === r.color; })[0] || NOTE_COLORS[0];
+    var when = r.type === 'oneoff'
+      ? esc(fmtShortDate(r.date)) + '<br>' + fmtTime(r.startTime)
+      : 'Every ' + r.everyMinutes + ' min<br>' + fmtTime(r.startTime) + ' to ' + fmtTime(r.endTime);
+    return '<article class="rem-note' + (r.enabled ? '' : ' off') + '" tabindex="0" data-rid="' + r.id + '" style="--nbg:' + c.bg + ';--nfg:' + c.fg + '">' +
+      '<div class="rem-top"><span>' + when + '</span><button type="button" class="rem-onoff" aria-pressed="' + r.enabled + '">' +
+      (r.enabled ? 'On' : 'Off') + '</button></div>' + esc(r.type === 'oneoff' ? r.text : r.msgAsk) + '</article>';
+  }
+
+  function renderRemList() {
+    Array.prototype.forEach.call(remDlg.querySelectorAll('[data-rview]'), function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-rview') === remView));
+    });
+    var all = reminders.filter(function (r) { return r.type === 'window' || (r.type === 'oneoff' && r.date); });
+    var html = '';
+    if (remView === 'cal') {
+      var y = remMonth.getFullYear(), m = remMonth.getMonth();
+      html += '<div class="cal-head"><button type="button" class="btn ghost" data-month="-1" aria-label="Previous month">&lsaquo;</button><strong>' +
+        remMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) +
+        '</strong><button type="button" class="btn ghost" data-month="1" aria-label="Next month">&rsaquo;</button></div><div class="cal-grid">';
+      for (var i = 0; i < new Date(y, m, 1).getDay(); i++) html += '<div></div>';
+      for (var d = 1; d <= new Date(y, m + 1, 0).getDate(); d++) {
+        var iso = isoDay(new Date(y, m, d));
+        var has = all.some(function (r) { return r.date === iso; });
+        html += '<button type="button" class="cal-day' + (iso === remDay ? ' sel' : '') + '" data-rday="' + iso + '">' + d +
+          (has ? '<i class="dot" style="--c:#7B2121"></i>' : '') + '</button>';
+      }
+      html += '</div><p class="summary">' + esc(fmtShortDate(remDay)) + '</p>';
+      all = all.filter(function (r) { return r.type === 'window' || r.date === remDay; });
+    }
+    html += all.length ? '<div class="rem-grid">' + all.map(noteHtml).join('') + '</div>'
+      : '<p class="hint">No reminders here. Tap + to add one.</p>';
+    document.getElementById('remList').innerHTML = html;
+  }
+  function openReminders() { renderRemList(); showScreen('reminders'); }
+
+  function peelDelete(id) {
+    var note = remDlg.querySelector('.rem-note[data-rid="' + id + '"]');
+    if (note) note.classList.add('peel');
+    setTimeout(function () {
+      var i = reminders.findIndex(function (r) { return r.id === id; });
+      if (i < 0) return;
+      var gone = reminders.splice(i, 1)[0];
+      delete rState[id];
+      saveReminders(); renderRemList();
+      var t = document.createElement('div');
+      t.className = 'rem-toast'; t.setAttribute('role', 'status');
+      t.innerHTML = '<span>Reminder deleted.</span><button type="button" class="btn">Undo</button>';
+      t.querySelector('button').onclick = function () { reminders.splice(i, 0, gone); saveReminders(); renderRemList(); t.remove(); };
+      remDlg.appendChild(t);
+      setTimeout(function () { t.remove(); }, 6000);
+    }, 800);
+  }
+
+  function openRemMenu(id) {
+    if (remMenu.open) return;
+    remMenu.innerHTML = '<div style="padding:20px;display:grid;gap:12px"><button type="button" class="btn ghost" data-m="edit">Edit</button>' +
+      '<button type="button" class="btn" data-m="del">Delete</button><button type="button" class="link" data-m="close">Close</button></div>';
+    remMenu.onclick = function (e) {
+      var b = e.target.closest('[data-m]');
+      if (!b) return;
+      remMenu.close();
+      if (b.getAttribute('data-m') === 'del') peelDelete(id);
+      if (b.getAttribute('data-m') === 'edit') openRemForm(reminders.filter(function (r) { return r.id === id; })[0]);
+    };
+    remMenu.showModal();
+  }
+
+  var holdTimer;
+  remDlg.addEventListener('pointerdown', function (e) {
+    var n = e.target.closest('.rem-note');
+    if (n && !e.target.closest('.rem-onoff')) holdTimer = setTimeout(function () { openRemMenu(n.getAttribute('data-rid')); }, 550);
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) {
+    remDlg.addEventListener(ev, function () { clearTimeout(holdTimer); });
+  });
+  remDlg.addEventListener('contextmenu', function (e) {   // right-click, keyboard menu key, Android long press
+    var n = e.target.closest('.rem-note');
+    if (!n) return;
+    e.preventDefault(); clearTimeout(holdTimer); openRemMenu(n.getAttribute('data-rid'));
+  });
+  remDlg.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-rview],[data-month],[data-rday],.rem-onoff');
+    if (!b) return;
+    if (b.hasAttribute('data-rview')) remView = b.getAttribute('data-rview');
+    else if (b.hasAttribute('data-month')) remMonth.setMonth(remMonth.getMonth() + Number(b.getAttribute('data-month')));
+    else if (b.hasAttribute('data-rday')) remDay = b.getAttribute('data-rday');
+    else {
+      var id = b.closest('[data-rid]').getAttribute('data-rid');
+      reminders.forEach(function (r) { if (r.id === id) r.enabled = !r.enabled; });
+      delete rState[id];
+      saveReminders();
+    }
     renderRemList();
   });
 
@@ -1087,7 +1356,9 @@
       { label: 'Skip', ghost: true, run: function () {
           var t = new Date(Date.now() + (r.skipRetryMinutes || 5) * 60000);
           rState[r.id] = { next: t <= todayAt(r.endTime) ? t : null, day: isoDay(new Date()) };
-          showReply(r.msgSkip || 'No worries, I will ask again soon.');
+          var n = r.skipCount || 0, a = r.msgSkips || [];
+r.skipCount = n + 1; saveReminders();
+showReply(a[n % a.length] || r.msgSkip || 'No worries, I will ask again soon.');
       } }
     ]);
     popEl.showModal();
@@ -1098,22 +1369,146 @@
   }
 
   // Checks every 15 seconds (only runs while the app is open)
+  var snoozeUntil = {};   // runtime only: reminders snoozed this session
+
+  function oneOffDue(r) { return new Date(r.date + 'T' + r.startTime); }
+  function clearPopBody() { var b = document.getElementById('popBody'); if (b) b.textContent = ''; }
+
+  function showOneOffPop(r) {
+    var now = new Date(), due = oneOffDue(r), mins = (now - due) / 60000, head;
+    if (mins > 2) head = 'Missed reminder, was due ' + fmtDate(r.date) + ' at ' + fmtTime(r.startTime);
+    else if (mins < 0) head = 'Coming up at ' + fmtTime(r.startTime);
+    else head = 'Reminder';
+    document.getElementById('popText').textContent = head;
+    var body = document.getElementById('popBody');
+    if (!body) {
+      body = document.createElement('p');
+      body.id = 'popBody';
+      body.style.cssText = 'margin:0;white-space:pre-line;font-size:1.1rem';
+      document.getElementById('popText').insertAdjacentElement('afterend', body);
+    }
+    body.textContent = r.text || '';
+    popButtons([
+      { label: 'Done', run: function () {
+          if (new Date() < oneOffDue(r)) snoozeUntil[r.id] = oneOffDue(r);
+          else r.done = true;
+          saveReminders(); clearPopBody(); popEl.close(); renderRemList();
+      } },
+      { label: 'Remind me in 10 min', ghost: true, run: function () {
+          snoozeUntil[r.id] = new Date(Date.now() + 10 * 60000); clearPopBody(); popEl.close();
+      } }
+    ]);
+    popEl.showModal();
+  }
+
   function tickReminders() {
     if (popEl.open) return;
     var now = new Date(), today = isoDay(now);
     reminders.forEach(function (r) {
-      if (popEl.open || r.type !== 'window' || !r.enabled) return;
-      var st = rState[r.id];
-      if (!st || (st.next === null && st.day !== today)) {
-        st = rState[r.id] = { next: nextWindowFire(r, now), day: today };
+      if (popEl.open || !r.enabled) return;
+      if (r.type === 'window') {
+        var st = rState[r.id];
+        if (!st || (st.next === null && st.day !== today)) {
+          st = rState[r.id] = { next: nextWindowFire(r, now), day: today };
+        }
+        if (st.next && now >= st.next) showPop(r);
+      } else if (r.type === 'oneoff') {
+        if (r.done || !r.date || !r.startTime) return;
+        if (snoozeUntil[r.id] && now < snoozeUntil[r.id]) return;
+        var due = oneOffDue(r);
+        var fire = new Date(due.getTime() - (Number(r.leadMinutes) || 0) * 60000);
+        if (now < fire) return;
+        var last = r.endTime ? new Date(r.date + 'T' + r.endTime) : due;
+        if (now - last > 24 * 3600000) { r.done = true; saveReminders(); return; }   // too old, skip quietly
+        showOneOffPop(r);
       }
-      if (st.next && now >= st.next) showPop(r);
     });
   }
   setInterval(tickReminders, 15000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) tickReminders(); });
   // ===== END REMINDERS =====
   // Month calendar
+    // ===== SHIFT-BASED REMINDERS =====
+  var baseForm = openRemForm, baseList = renderRemList;
+
+  openRemForm = function (old, type) {
+    type = type || (old ? old.type : 'oneoff');
+    if (type !== 'shiftRelative') {
+      baseForm(old, type);
+    } else {
+      remEditing = old || null;
+      var r = old || {};
+      remForm.innerHTML = '<form novalidate><h2>' + (old ? 'Edit' : 'Add') + ' reminder</h2>' +
+        '<div class="seg"><button type="button" data-type="oneoff">One-time</button>' +
+        '<button type="button" data-type="window">Repeating</button></div>' +
+        field('Note', 'rm-shift-text', 'text', r.text || 'Book Uber') +
+        field('Minutes before each confirmed shift', 'rm-before', 'number', r.minutesBeforeShift || 120) +
+        '<div class="swatches">' + NOTE_COLORS.map(function (c) {
+          return '<label class="sw"><input type="radio" name="ncol" value="' + c.id + '"' + (c.id === (r.color || 'maroon') ? ' checked' : '') + '>' +
+            '<span class="chip" style="background:' + c.bg + ';color:' + c.fg + '">Aa</span>' + c.name + '</label>';
+        }).join('') + '</div><div class="error" id="rm-error" role="alert"></div>' +
+        '<button type="submit" class="btn">' + (old ? 'Save changes' : 'Add reminder') + '</button>' +
+        '<button type="button" class="link" data-close>Close</button></form>';
+      if (!remForm.open) remForm.showModal();
+    }
+    var seg = remForm.querySelector('.seg');
+    seg.style.gridTemplateColumns = '1fr 1fr 1fr';
+    seg.insertAdjacentHTML('beforeend', '<button type="button" data-type="shiftRelative" aria-pressed="' + (type === 'shiftRelative') + '">Before shift</button>');
+  };
+
+  remForm.addEventListener('submit', function (e) {
+    var input = document.getElementById('rm-shift-text');
+    if (!input) return;
+    e.preventDefault(); e.stopPropagation();
+    var r = newReminder('shiftRelative');
+    r.text = input.value.trim();
+    r.minutesBeforeShift = Math.round(Number(document.getElementById('rm-before').value));
+    r.color = document.querySelector('input[name="ncol"]:checked').value;
+    if (!r.text || !(r.minutesBeforeShift >= 1)) {
+      document.getElementById('rm-error').textContent = 'Enter a note and the minutes.';
+      return;
+    }
+    if (remEditing) { r.id = remEditing.id; reminders = reminders.map(function (x) { return x.id === r.id ? r : x; }); }
+    else reminders.push(r);
+    saveReminders(); remForm.close(); renderRemList();
+  }, true);
+
+  renderRemList = function () {
+    baseList();
+    var mine = reminders.filter(function (r) { return r.type === 'shiftRelative'; });
+    if (!mine.length) return;
+    var box = document.getElementById('remList');
+    var grid = box.querySelector('.rem-grid');
+    if (!grid) {
+      var empty = box.querySelector('.hint');
+      if (empty) empty.remove();
+      box.insertAdjacentHTML('beforeend', '<div class="rem-grid"></div>');
+      grid = box.querySelector('.rem-grid');
+    }
+    grid.insertAdjacentHTML('beforeend', mine.map(function (r) {
+      var c = NOTE_COLORS.filter(function (x) { return x.id === r.color; })[0] || NOTE_COLORS[0];
+      return '<article class="rem-note' + (r.enabled ? '' : ' off') + '" tabindex="0" data-rid="' + r.id + '" style="--nbg:' + c.bg + ';--nfg:' + c.fg + '">' +
+        '<div class="rem-top"><span>' + r.minutesBeforeShift + ' min<br>before shift</span><button type="button" class="rem-onoff" aria-pressed="' + r.enabled + '">' +
+        (r.enabled ? 'On' : 'Off') + '</button></div>' + esc(r.text) + '</article>';
+    }).join(''));
+  };
+
+  setInterval(function () {
+    var now = new Date();
+    reminders.forEach(function (r) {
+      if (popEl.open || !r.enabled || r.type !== 'shiftRelative') return;
+      shifts.forEach(function (s) {
+        var start = bounds(s).start, key = s.id + s.date + s.start;
+        r.fired = r.fired || {};
+        if (popEl.open || s.status !== 'confirmed' || r.fired[key]) return;
+        if (now >= start || now < start - r.minutesBeforeShift * 60000) return;
+        r.fired[key] = true; saveReminders(); clearPopBody();
+        document.getElementById('popText').textContent = r.text + ' (' + s.agency + ' shift at ' + fmtTime(s.start) + ')';
+        popButtons([{ label: 'Done', run: function () { popEl.close(); } }]);
+        popEl.showModal();
+      });
+    });
+  }, 15000);
   var view = 'list';
   var calMonth = new Date();
   calMonth.setDate(1); calMonth.setHours(0, 0, 0, 0);
@@ -1145,7 +1540,7 @@
     });
     var y = calMonth.getFullYear(), m = calMonth.getMonth();
     var first = new Date(y, m, 1), total = new Date(y, m + 1, 0).getDate();
-    var title = first.toLocaleDateString('en-CA', { month: 'long', year: 'numeric' });
+    var title = first.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
     var todayIso = isoDay(new Date()), now = new Date();
 
     var html = '<div class="cal-head">' +
@@ -1222,50 +1617,75 @@
 
   // Redraw the calendar every time the app redraws
   var renderBase = render;
-  render = function () { renderBase(); applyView(); };
-  // Simpler header: one "+ Add" button and a "More" menu
-  var hb = document.querySelector('.hbtns');
-  var newAdd = document.createElement('button');
-  newAdd.type = 'button'; newAdd.className = 'btn'; newAdd.textContent = '+ Add';
-  var more = document.createElement('button');
-  more.type = 'button'; more.className = 'btn ghost'; more.textContent = 'More';
-  hb.appendChild(more);
-  hb.appendChild(newAdd);
+  render = function () { renderBase(); applyView(); renderHome(); };
 
-  function choiceDialog(title, options) {
-    var d = document.createElement('dialog');
-    var box = document.createElement('div');
-    box.style.cssText = 'padding:20px;display:grid;gap:12px';
-    var h = document.createElement('h2');
-    h.textContent = title; h.style.margin = '0';
-    box.appendChild(h);
-    options.forEach(function (o) {
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'btn' + (o.ghost ? ' ghost' : '');
-      b.textContent = o.label;
-      b.addEventListener('click', function () { d.close(); o.run(); });
-      box.appendChild(b);
-    });
-    var c = document.createElement('button');
-    c.type = 'button'; c.className = 'link'; c.textContent = 'Close';
-    c.addEventListener('click', function () { d.close(); });
-    box.appendChild(c);
-    d.appendChild(box);
-    document.body.appendChild(d);
-    return d;
+  function miniCard(s) {
+    return '<article class="card" style="--agency:' + colorFor(s.agency) + '"><div class="top"><span class="agency">' + esc(s.agency) +
+      '</span><span class="hours">' + fmtHours(hoursOf(s)) + '</span></div><div class="when">' + fmtDate(s.date) +
+      '</div><div class="time">' + fmtTime(s.start) + ' – ' + fmtTime(s.end) + endsNext(s) + '</div></article>';
   }
-  var addChoice = choiceDialog('Add shifts', [
-    { label: 'One shift', run: function () { document.getElementById('addBtn').click(); } },
-    { label: 'A whole week', run: function () { document.getElementById('weekBtn').click(); } }
-  ]);
-  var moreChoice = choiceDialog('More', [
-    { label: 'Monthly report', ghost: true, run: function () { document.getElementById('reportBtn').click(); } },
-    { label: 'Settings', ghost: true, run: function () { document.getElementById('settingsBtn').click(); } },
-    { label: 'Reminders', ghost: true, run: function () { openReminders(); } }
-  ]);
-  newAdd.addEventListener('click', function () { addChoice.showModal(); });
-  more.addEventListener('click', function () { moreChoice.showModal(); });
+  function renderHome() {
+    var keep = filterVal; filterVal = '';
+    var g = groups();
+    filterVal = keep;
+    var now = new Date(), next = g.upcoming[0], html = '<h3 class="sec">Next shift</h3>';
+    if (next) {
+      var d = Math.round((new Date(next.date + 'T00:00') - new Date(isoDay(now) + 'T00:00')) / 864e5);
+      html += '<div class="summary">' + (bounds(next).start <= now ? 'In progress' :
+        'Starts ' + (d <= 0 ? 'today' : d === 1 ? 'tomorrow' : 'in ' + d + ' days')) + '</div>' + miniCard(next);
+    } else html += '<div class="empty">No confirmed shifts coming up.</div>';
+    html += '<h3 class="sec">Needs confirmation</h3>';
+    if (g.scheduled.length) {
+      html += '<div class="list">' + g.scheduled.slice(0, 3).map(function (s) { return card(s, 'scheduled'); }).join('') + '</div>' +
+        '<button type="button" class="link" data-goto="scheduled">See all (' + g.scheduled.length + ')</button>';
+    } else html += '<div class="empty">Nothing waiting for the agency.</div>';
+    document.getElementById('homeBody').innerHTML = html;
+  }
+// Bottom navigation + add menu
+  var screens = {
+    home: document.getElementById('screen-home'),
+    shifts: document.getElementById('screen-shifts'),
+    reminders: remDlg,
+    report: document.getElementById('report'),
+    settings: document.getElementById('settings')
+  };
+  function showScreen(name) {
+    Object.keys(screens).forEach(function (k) { screens[k].hidden = k !== name; });
+    document.querySelector('.wrap').hidden = !(name === 'home' || name === 'shifts');
+    Array.prototype.forEach.call(document.querySelectorAll('.bottom-nav [data-nav]'), function (b) {
+      if (b.getAttribute('data-nav') === name) b.setAttribute('aria-current', 'page');
+      else b.removeAttribute('aria-current');
+    });
+    document.getElementById('fab').hidden = (name === 'report' || name === 'settings');
+    window.scrollTo(0, 0);
+  }
+  // The old pop-up code calls showModal() and close(). Point those at the new screens.
+  Object.keys(screens).forEach(function (k) {
+    if (k === 'home' || k === 'shifts') return;
+    screens[k].showModal = function () { showScreen(k); };
+    screens[k].close = function () { showScreen('home'); };
+  });
+
+  document.querySelector('.bottom-nav').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-nav]');
+    if (!b) return;
+    var n = b.getAttribute('data-nav');
+    if (n === 'home' || n === 'shifts') showScreen(n);
+    else if (n === 'reminders') openReminders();
+    else if (n === 'report') document.getElementById('reportBtn').click();
+    else if (n === 'settings') document.getElementById('settingsBtn').click();
+  });
+  var fabMenu = document.getElementById('fabMenu');
+  document.getElementById('fab').addEventListener('click', function () { fabMenu.hidden = false; });
+  fabMenu.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-add]');
+    fabMenu.hidden = true;
+    if (!b) return;
+    var a = b.getAttribute('data-add');
+    if (a === 'shift') document.getElementById('addBtn').click();
+    else if (a === 'week') document.getElementById('weekBtn').click();
+    else { openReminders(); openRemForm(); }
+  });
     // Offline support
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
@@ -1273,7 +1693,7 @@
     });
   }
   render();
-
+  tickReminders();
   // Share backup (email, Drive, etc.) from the phone's share menu
   document.getElementById('shareBtn').addEventListener('click', function () {
     var data = { app: 'shift-organizer', version: 1, exported: new Date().toISOString(), shifts: shifts, settings: settings, reminders: reminders };
@@ -1342,6 +1762,14 @@
     document.getElementById('remindLead').addEventListener('change', function () {
     document.getElementById('remindCustomWrap').hidden = this.value !== 'custom';
   });
+    document.getElementById('clearBtn').addEventListener('click', function () {
+    if (!confirm('Delete ALL shifts, reminders, templates and settings from this device? This cannot be undone.\n\nTip: download a backup first.')) return;
+    [KEY, SKEY, TKEY, RKEY].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
+    location.reload();
+  });
+    function syncFixed() { document.getElementById('fixedBox').hidden = !document.getElementById('s-fixed-on').checked; }
+  document.getElementById('s-fixed-on').addEventListener('change', syncFixed);
+  document.getElementById('settingsBtn').addEventListener('click', syncFixed);
 </script>
 </body>
 </html>
