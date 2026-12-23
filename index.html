@@ -1426,6 +1426,59 @@ showReply(a[n % a.length] || r.msgSkip || 'No worries, I will ask again soon.');
   }
   setInterval(tickReminders, 15000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) tickReminders(); });
+    // Sound and vibration for reminder pop-ups
+  var audio;
+  document.addEventListener('pointerdown', function () {
+    var A = window.AudioContext || window.webkitAudioContext;
+    if (!audio && A) audio = new A();
+    if (audio && audio.state === 'suspended') audio.resume();
+  });
+  var openPop = popEl.showModal.bind(popEl);
+  popEl.showModal = function () {
+    openPop();
+    if (navigator.vibrate) navigator.vibrate([300, 150, 300]);
+    if (!audio) return;
+    [0, 0.35].forEach(function (delay) {
+      var osc = audio.createOscillator(), vol = audio.createGain();
+      osc.frequency.value = 880;
+      vol.gain.value = 0.2;
+      osc.connect(vol); vol.connect(audio.destination);
+      osc.start(audio.currentTime + delay);
+      osc.stop(audio.currentTime + delay + 0.2);
+    });
+  };
+    // Add a one-time reminder to the phone calendar
+  var baseMenu = openRemMenu;
+  openRemMenu = function (id) {
+    baseMenu(id);
+    var r = reminders.filter(function (x) { return x.id === id; })[0];
+    if (!r || r.type !== 'oneoff') return;
+    var btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'btn ghost'; btn.textContent = 'Add to calendar';
+    btn.onclick = function () { remMenu.close(); addToCalendar(r); };
+    remMenu.firstElementChild.prepend(btn);
+  };
+
+  function addToCalendar(r) {
+    var start = oneOffDue(r), end = new Date(start.getTime() + 15 * 60000);
+    var isApple = /iPhone|iPad|iPod/.test(navigator.userAgent);
+    if (!isApple) {
+      window.open('https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(r.text) +
+        '&dates=' + icsStamp(start) + '/' + icsStamp(end), '_blank');
+      return;
+    }
+    var lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Shift Organizer//EN', 'BEGIN:VEVENT',
+      'UID:' + r.id + '@shift-organizer',
+      'DTSTAMP:' + new Date().toISOString().replace(/[-:]|\.\d{3}/g, ''),
+      'DTSTART:' + icsStamp(start), 'DTEND:' + icsStamp(end),
+      'SUMMARY:' + icsText(r.text),
+      'BEGIN:VALARM', 'TRIGGER:-PT' + (r.leadMinutes || 0) + 'M', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsText(r.text), 'END:VALARM',
+      'END:VEVENT', 'END:VCALENDAR'];
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([lines.join('\r\n')], { type: 'text/calendar' }));
+    a.download = 'reminder.ics';
+    document.body.appendChild(a); a.click(); a.remove();
+  }
   // ===== END REMINDERS =====
   // Month calendar
     // ===== SHIFT-BASED REMINDERS =====
