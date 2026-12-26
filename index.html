@@ -689,6 +689,7 @@ details.set .body { padding: 14px 16px 16px; display: grid; gap: 14px; border-to
     }
     save();
     render();
+        if (act === 'yes') askAlert([s]);
   }
   document.getElementById('list').addEventListener('click', onCardClick);
   document.getElementById('homeBody').addEventListener('click', onCardClick);
@@ -732,6 +733,7 @@ details.set .body { padding: 14px 16px 16px; display: grid; gap: 14px; border-to
     if (editingId) {
       var old = shifts.filter(function (x) { return x.id === editingId; })[0];
       ns.id = old.id; ns.status = old.status;
+            ns.alertMin = old.alertMin;
       var ar = document.getElementById('f-actual').value;
       ns.actual = ar === '' ? null : Number(ar);
       if (ns.actual !== null && (isNaN(ns.actual) || ns.actual < 0 || ns.actual > 24)) { err.textContent = 'Actual hours must be between 0 and 24.'; return; }
@@ -754,6 +756,7 @@ details.set .body { padding: 14px 16px 16px; display: grid; gap: 14px; border-to
     sheet.close();
     if (!wasEdit) tab = ns.status === 'confirmed' ? (bounds(ns).end < new Date() ? 'past' : 'upcoming') : 'scheduled';
     render();
+        if (!wasEdit) askAlert([ns]);
   });
 
   function resetOverride() {
@@ -1090,7 +1093,9 @@ details.set .body { padding: 14px 16px 16px; display: grid; gap: 14px; border-to
     tab = picked === 'confirmed' ? 'upcoming' : 'scheduled';
     filterVal = '';
     render();
+    askAlert(fresh);
   });
+ 
   // Reminders storage
   var RKEY = 'psw-reminders-v1';
   var reminders = loadReminders();
@@ -1592,6 +1597,60 @@ showReply(a[n % a.length] || r.msgSkip || 'No worries, I will ask again soon.');
       });
     });
   }, 15000);
+  // ===== SHIFT ALERTS =====
+  var AKEY = 'psw-alert-v1';
+  var alertDlg = document.createElement('dialog');
+  document.body.appendChild(alertDlg);
+
+  function askAlert(list) {
+    list = list.filter(function (s) { return s.status === 'confirmed' && bounds(s).start > new Date(); });
+    if (!list.length) return;
+    var def = 120;
+    try { def = Number(localStorage.getItem(AKEY)) || 120; } catch (e) {}
+    var opts = [15, 30, 60, 120, 180, 1440];
+    if (opts.indexOf(def) < 0) opts.push(def);
+    function label(m) {
+      return m === 1440 ? '1 day' : m % 60 === 0 ? (m / 60) + (m === 60 ? ' hour' : ' hours') : m + ' minutes';
+    }
+    alertDlg.innerHTML = '<form novalidate><h2>Shift alert</h2><label>Alert me<select id="al-pick">' +
+      opts.map(function (m) {
+        return '<option value="' + m + '"' + (m === def ? ' selected' : '') + '>' + label(m) + ' before</option>';
+      }).join('') +
+      '<option value="custom">Custom</option><option value="0">No alert</option></select></label>' +
+      '<label id="al-wrap" hidden>Minutes before<input id="al-min" type="number" min="1" max="10080"></label>' +
+      '<div class="error" id="al-error" role="alert"></div><button type="submit" class="btn">Save</button></form>';
+    var pick = alertDlg.querySelector('#al-pick');
+    pick.onchange = function () { alertDlg.querySelector('#al-wrap').hidden = pick.value !== 'custom'; };
+    alertDlg.querySelector('form').onsubmit = function (e) {
+      e.preventDefault();
+      var m = Math.round(Number(pick.value === 'custom' ? alertDlg.querySelector('#al-min').value : pick.value));
+      if (pick.value === 'custom' && !(m >= 1 && m <= 10080)) {
+        alertDlg.querySelector('#al-error').textContent = 'Enter 1 to 10080 minutes.';
+        return;
+      }
+      list.forEach(function (s) { s.alertMin = m; });
+      if (m) { try { localStorage.setItem(AKEY, String(m)); } catch (e2) {} }
+      save();
+      alertDlg.close();
+    };
+    alertDlg.showModal();
+  }
+
+  setInterval(function () {
+    var now = new Date();
+    shifts.forEach(function (s) {
+      if (popEl.open || s.status !== 'confirmed' || !s.alertMin) return;
+      var start = bounds(s).start, key = s.date + s.start + '-' + s.alertMin;
+      if (s.alertFired === key || now >= start || now < start - s.alertMin * 60000) return;
+      s.alertFired = key;
+      save();
+      clearPopBody();
+      document.getElementById('popText').textContent = 'Shift with ' + s.agency + ' at ' + fmtTime(s.start);
+      popButtons([{ label: 'Done', run: function () { popEl.close(); } }]);
+      popEl.showModal();
+    });
+  }, 15000);
+  
   var view = 'list';
   var calMonth = new Date();
   calMonth.setDate(1); calMonth.setHours(0, 0, 0, 0);
