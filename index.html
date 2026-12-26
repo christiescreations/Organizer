@@ -2,6 +2,18 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="
+  default-src 'self';
+  script-src 'self' 'unsafe-inline';
+  style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+  font-src 'self' https://fonts.gstatic.com;
+  img-src 'self' data: blob:;
+  connect-src 'self';
+  object-src 'none';
+  base-uri 'none';
+  form-action 'self';
+">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shift Organizer</title>
 <link rel="manifest" href="manifest.json">
@@ -392,6 +404,7 @@ details.set .body { padding: 14px 16px 16px; display: grid; gap: 14px; border-to
       <summary>About</summary>
       <div class="body">
         <div class="hint">Shift Organizer, version 1.0.0. Your shifts are saved on this device only.</div>
+        <div class="hint"><strong>Don’t enter client names, addresses or health information.</strong> Backup files aren’t password-protected, so share them only with yourself. Calendar alerts copy the details into your calendar.</div>
       </div>
     </details>
 
@@ -877,7 +890,11 @@ details.set .body { padding: 14px 16px 16px; display: grid; gap: 14px; border-to
   });
   document.getElementById('csvBtn').addEventListener('click', function () {
     var rows = reportRows(), total = 0;
-    function q(v) { return '"' + String(v).replace(/"/g, '""') + '"'; }
+        function q(v) {
+      v = String(v);
+      if (/^[=+\-@\t\r]/.test(v)) v = "'" + v;
+      return '"' + v.replace(/"/g, '""') + '"';
+    }
     var lines = [['Date', 'Agency', 'Start', 'End', 'Hours'].map(q).join(',')];
     rows.forEach(function (s) {
       var h = hoursOf(s); total += h;
@@ -918,6 +935,19 @@ details.set .body { padding: 14px 16px 16px; display: grid; gap: 14px; border-to
           return s && s.id && s.agency && s.date && s.start && s.end && s.status;
         });
         if (!ok) throw new Error('bad shift');
+        var idOk = function (v) { return /^[\w-]+$/.test(v); };
+        var timeOk = function (v) { return /^\d{2}:\d{2}$/.test(v); };
+        var numOk = function (v) { return v == null || (typeof v === 'number' && isFinite(v)); };
+        var safe = data.shifts.every(function (s) {
+          return idOk(s.id) && typeof s.agency === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.date) &&
+            timeOk(s.start) && timeOk(s.end) &&
+            ['confirmed', 'scheduled', 'cancelled'].indexOf(s.status) > -1;
+        }) && (data.reminders || []).every(function (r) {
+          return r && idOk(r.id) && typeof r.enabled === 'boolean' &&
+            ['oneoff', 'window', 'shiftRelative'].indexOf(r.type) > -1 &&
+            timeOk(r.startTime) && timeOk(r.endTime) && numOk(r.everyMinutes) && numOk(r.minutesBeforeShift);
+        });
+        if (!safe) throw new Error('unsafe file');
         if (!confirm('Restore ' + data.shifts.length + ' shifts? This replaces the shifts currently on this device.')) return;
         shifts = data.shifts;
         if (data.settings && data.settings.fixed) settings = data.settings;
