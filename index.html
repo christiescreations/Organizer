@@ -1267,7 +1267,6 @@ details.set .body { padding: 14px 16px 16px; display: grid; gap: 14px; border-to
     delete rState[r.id]; delete snoozeUntil[r.id];
     saveReminders(); remForm.close(); renderRemList();
   });
-
   function noteHtml(r) {
     var c = NOTE_COLORS.filter(function (x) { return x.id === r.color; })[0] || NOTE_COLORS[0];
     var when = r.type === 'oneoff'
