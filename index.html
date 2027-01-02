@@ -1,3 +1,4 @@
+<!-- © 2026 Christy. All rights reserved. See LICENSE. -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -19,8 +20,11 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#7B2121">
 <link rel="apple-touch-icon" href="icon-192.png">
+
 <link href="https://fonts.googleapis.com/css2?family=Lobster&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
+body { -webkit-user-select: none; -moz-user-select: none; user-select: none; }
+input, textarea, select { -webkit-user-select: text; user-select: text; }
 .swatches { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
 .sw { position: relative; display: grid; justify-items: center; gap: 4px; font-weight: 500; font-size: .8rem; cursor: pointer; }
 .sw input { position: absolute; opacity: 0; width: 1px; height: 1px; min-height: 0; }
@@ -1207,7 +1211,7 @@ details.set .body { padding: 14px 16px 16px; display: grid; gap: 14px; border-to
     var r = old || {};
     var skips = r.msgSkips || [r.msgSkip || ''];
     var body = type === 'oneoff'
-      ? '<label>Note<textarea id="rm-text" rows="3" style="font:inherit;padding:12px;border-radius:12px;border:2px solid #CAC6BF">' + esc(r.text || '') + '</textarea></label>' +
+      ? '<label>Note<textarea id="rm-text" rows="3" placeholder="No client names or health details" style="font:inherit;padding:12px;border-radius:12px;border:2px solid #CAC6BF">' + esc(r.text || '') + '</textarea></label>' +
         field('Date', 'rm-date', 'date', r.date || (remView === 'cal' ? remDay : isoDay(new Date()))) +
         field('Time', 'rm-time', 'time', r.date ? r.startTime : '') +
         '<label>Heads-up before<select id="rm-lead">' + [0, 5, 10, 15, 30, 60, 120].map(function (n) {
@@ -1267,6 +1271,7 @@ details.set .body { padding: 14px 16px 16px; display: grid; gap: 14px; border-to
     delete rState[r.id]; delete snoozeUntil[r.id];
     saveReminders(); remForm.close(); renderRemList();
   });
+
   function noteHtml(r) {
     var c = NOTE_COLORS.filter(function (x) { return x.id === r.color; })[0] || NOTE_COLORS[0];
     var when = r.type === 'oneoff'
@@ -1911,6 +1916,14 @@ showReply(a[n % a.length] || r.msgSkip || 'No worries, I will ask again soon.');
     function syncFixed() { document.getElementById('fixedBox').hidden = !document.getElementById('s-fixed-on').checked; }
   document.getElementById('s-fixed-on').addEventListener('change', syncFixed);
   document.getElementById('settingsBtn').addEventListener('click', syncFixed);
+  document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'F12' ||
+     (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'J' || e.key === 'C')) ||
+     (e.ctrlKey && e.key === 'U')) {
+    e.preventDefault();
+  }
+});
 </script>
 </body>
 </html>
